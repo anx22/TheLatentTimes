@@ -1,0 +1,65 @@
+import assert from "node:assert/strict"
+import {edition} from "../lib/edition"
+import {canonical,gates,score} from "../lib/paper"
+import {input,transition,start} from "../lib/machine"
+import {parseFeed} from "../lib/radar"
+const cmd=(action:string,data={})=>input.parse({action,...data})
+const a=edition.find(s=>s.id==="en-echtheit")!
+for(const s of edition)assert.ok(gates(s).every(([pass])=>pass),s.title+JSON.stringify(gates(s)))
+assert.equal(canonical("https://x.com/a?utm_source=abc#hello"),"https://x.com/a")
+assert.equal(canonical("javascript:alert(1)"),"")
+assert.equal(score("Alpha Beta","Beta Alpha"),1)
+const xml='<rss><item><title><![CDATA[AI &amp; Books]]></title><link>https://example.org/news</link><description>First</description></item></rss>'
+assert.equal(parseFeed(xml,'Feed')[0].title,'AI & Books')
+assert.equal(parseFeed('<entry><title>News</title><link href="https://example.org/paper"/></entry>','ArXiv')[0].source.url,'https://example.org/paper')
+const blank=start({title:"Neues Thema"},"Scout")
+assert.throws(()=>transition(blank,cmd('publish'),'Test'))
+const draft=transition(a,cmd('reopen'),'Editor')
+assert.equal(draft.live?.title,a.title)
+const held=transition(draft,cmd('hold',{days:2}),'Editor')
+assert.throws(()=>transition(held,cmd('resume'),'AI desk'))
+assert.throws(()=>transition(held,cmd('publish'),'AI desk'))
+const open=transition(held,cmd('resume'),'Editor')
+const signed=transition(open,cmd('approve',{message:'Quellen geprüft'}),'Editor')
+const edit=transition(signed,cmd('write',{patch:{title:'Ein anderer Titel'}}),'Editor')
+assert.equal(edit.approved,false)
+assert.equal(edit.checks?.length,0)
+assert.throws(()=>transition(edit,cmd('publish'),'Editor'))
+assert.throws(()=>transition({...open,blockers:['Widerspruch']},cmd('approve',{message:'Geprüft'}),'Editor'))
+assert.throws(()=>transition({...open,sources:a.sources.map(x=>({...x,group:'Kopie'}))},cmd('approve',{message:'Geprüft'}),'Editor'))
+assert.equal(transition(signed,cmd('publish',{message:'Kontext ergänzt'}),'Editor').status,'Published')
+console.log('Edition, RSS, Atom, provenance, blocking, corrections, approval and publication passed')
+import {cluster} from '../lib/radar'
+import {grade} from '../lib/paper'
+assert.equal(grade({...open,decision:'Which name?'}),'B')
+assert.equal(grade(signed),'A')
+assert.equal(grade(held),'D')
+assert.equal(grade(edit),'C')
+assert.equal(canonical('https://127.0.0.1/resource'),'')
+assert.equal(cluster('Memphis data center emissions satellite',[{...blank,title:'Memphis Rechenzentrum Emissionen Satellit'}])?.id,blank.id)
+assert.equal(cluster('Memphis data center emissions satellite 2024',[{...blank,title:'Memphis data center emissions satellite 2026'}]),undefined)
+assert.equal(cluster('Memphis data center emissions satellite',[{...blank,title:'Memphis data center emissions satellite',status:'Held'}]),undefined)
+const subset={...open,checks:open.checks?.slice(0,1)}
+assert.throws(()=>transition(subset,cmd('approve',{message:'Ready'}),'Editor'))
+const partial=transition(open,cmd('write',{patch:{paragraphs:open.paragraphs.map((t,i)=>i===1?'Changed':t)}}),'Editor')
+assert.equal(partial.checks?.length,2)
+assert.ok(!partial.checks?.some(c=>c.paragraph===2))
+console.log("Confidence, changed claims, cross-language grouping, year conflicts and unused sources passed")
+import {craftPasses} from '../lib/paper'
+import {launchCover} from '../lib/edition'
+const note=edition.find(t=>t.id==='mother')!
+assert.equal(note.format,'Picture note')
+assert.equal(launchCover.title,'The Model Has No Mother')
+const assessment={whyNow:'A January filing',baseline:'The old rule applied.',consequence:'Workers can refuse.',contribution:'Two filings compared.',readerNeed:'Decide',countercase:'Most are exempt.',coldRead:'A change in contracts.',changes:'Added the exemption.',dimensions:{relevance:3,evidence:2,promise:2,structure:3,language:2}}
+const cover={...open,format:'Cover',assessment}
+assert.equal(craftPasses(cover),false)
+const strong={...cover,assessment:{...assessment,coverChoice:'The signed contract changes the renewal terms for 30 workers.'}}
+assert.ok(craftPasses(strong))
+for(const key of ['relevance','structure']){
+ const weak={...strong,assessment:{...strong.assessment,dimensions:{...assessment.dimensions,[key]:2}}}
+ assert.ok(!craftPasses(weak))
+ assert.ok(craftPasses({...weak,format:'Analysis'}))
+}
+assert.throws(()=>transition({...strong,pictureDecision:'No art',history:[{title:'Other title',paragraphs:open.paragraphs,deck:'Old',at:''}]},cmd('approve',{message:'Same copy'}),'AI desk'),/distinct/)
+console.log('Picture note, cover comparison, reassignment, distinct copy and review checks passed')
+assert.throws(()=>transition({...strong,image:'office',alt:'The same line',caption:'The same line.',pictureDecision:'Selected',history:[{title:'Other title',paragraphs:['Earlier text'],deck:'Old',at:''}]},cmd('approve',{message:'Same caption'}),'AI desk'),/Separate/)

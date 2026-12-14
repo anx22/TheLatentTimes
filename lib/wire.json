@@ -1,0 +1,93 @@
+[
+  {
+    "title": "GPT-6.3 hört den Aufschlag und zeichnet die Flugbahn",
+    "section": "Technologie",
+    "date": "2026-12-11",
+    "paragraphs": [
+      "In OpenAIs jüngster Vorführung steht nur eine Kamera hinter dem Aufschläger. Trotzdem zeichnet GPT-6.3 Astra den Ballwechsel aus der Vogelperspektive nach. Das Modell schätzt die Flugkurve, indem es Bewegung und das Geräusch jedes Schlägertreffers zusammen auswertet.",
+      "Der Haken steckt im Ausgangsmaterial. Schon das Tennisvideo hat eine KI erzeugt. Wie präzise Astra einen echten Ball im Lärm eines Stadions verfolgen würde, lässt die Demo offen."
+    ],
+    "sources": [
+      {
+        "name": "OpenAI",
+        "url": "https://openai.com/index/introducing-gpt-6-3-astra/"
+      },
+      {
+        "name": "The Verge",
+        "url": "https://www.theverge.com/ai-artificial-intelligence/1054987/openai-gpt-6-3-astra"
+      }
+    ]
+  },
+  {
+    "title": "Claude findet einen möglichen Zwergplaneten im Archiv",
+    "section": "Forschung",
+    "date": "2026-12-09",
+    "paragraphs": [
+      "Nolan Koblischke wollte den hypothetischen neunten Planeten finden. Bei der Suche mit Claude stieß der Doktorand aus Toronto auf einen anderen Lichtpunkt. Eine von der KI geschriebene Software hatte alte Teleskopbilder entlang Tausender möglicher Flugbahnen übereinandergelegt.",
+      "Die beste Probe lieferte eine Aufnahme, die in der Berechnung gar nicht vorkam. Genau am vorhergesagten Ort saß der Punkt. Auch ein Team am MIT fand das Objekt unabhängig davon. Ob es als Zwergplanet gilt, ist noch offen."
+    ],
+    "sources": [
+      {
+        "name": "Reuters",
+        "url": "https://www.reuters.com/science/claude-helped-find-dwarf-planet-candidate-anthropic-says-2026-12-09/"
+      },
+      {
+        "name": "Nolan Koblischke bei Anthropic",
+        "url": "https://www.anthropic.com/research/new-dwarf-planet-hidden-in-public-data"
+      },
+      {
+        "name": "Han et al. · arXiv-Preprint",
+        "url": "https://arxiv.org/abs/2611.18452"
+      }
+    ]
+  },
+  {
+    "title": "Millionen Streams, kein KI-Hinweis",
+    "section": "Kultur",
+    "date": "2026-12-07",
+    "paragraphs": [
+      "Auf fünf großen Streamingdiensten fand der Guardian KI-Musik ohne sichtbare Kennzeichnung. Die Redaktion prüfte Beispiele aus einem internen Bericht der Plattenindustrie. Wie häufig die Hinweise insgesamt fehlen, lässt sich daraus nicht ableiten.",
+      "Wer singt da? Und wie entstand das Stück? Spotify trennt die beiden Fragen. Das Abzeichen „AI Persona“ gilt der Identität hinter einem Profil. Wer wissen will, welche Teile einer Aufnahme künstlich entstanden sind, muss in den Produktionsangaben weitersuchen."
+    ],
+    "sources": [
+      {
+        "name": "The Guardian",
+        "url": "https://www.theguardian.com/business/2026/dec/07/ai-generated-music-left-unlabelled-major-streaming-platforms-industry-report"
+      },
+      {
+        "name": "Spotify",
+        "url": "https://newsroom.spotify.com/2026-08-11/ai-persona-badges-transparency/"
+      }
+    ]
+  },
+  {
+    "title": "US-Chipregeln bremsen Kredite für Asiens Rechenzentren",
+    "section": "Wirtschaft",
+    "date": "2026-12-04",
+    "paragraphs": [
+      "Banken wollen von Betreibern in Südostasien wissen, ob die versprochenen Hochleistungschips überhaupt geliefert werden dürfen. Laut Reuters verzögert das bei einzelnen Projekten die Verteilung großer Kredite auf mehrere Geldgeber.",
+      "Für die Bank zählt plötzlich, wer sich von wo aus auf einem Server einloggt. Auch der Fernzugriff von Kunden in China kann für eine benötigte Genehmigung relevant sein. Ein Kreditstopp für die ganze Region lässt sich aus den Fällen nicht ablesen."
+    ],
+    "sources": [
+      {
+        "name": "Reuters",
+        "url": "https://www.reuters.com/business/finance/new-us-chip-curbs-prompt-tighter-bank-scrutiny-asia-ai-data-centre-financing-2026-12-04/"
+      }
+    ]
+  },
+  {
+    "title": "Wenn der beste Freund nie offline geht",
+    "section": "Psychologie",
+    "date": "2026-12-03",
+    "paragraphs": [
+      "Ein Streitgespräch üben, ein Geheimnis loswerden, endlich ausreden dürfen. Junge Menschen beschreiben, was sie an KI-Begleitern schätzen. In einer europäischen Übersicht über 22 Publikationen finden sich auch Berichte über verlorenen Schlaf und strapazierte Freundschaften.",
+      "Macht der Chat einsam oder chatten Einsame länger? Die meisten Arbeiten stützen sich auf Selbstauskünfte und zeigen Zusammenhänge. Die Frage nach der Ursache bleibt offen. Designer können sich schon heute fragen, wie schwer ihr Bot dem Gegenüber den Abschied macht."
+    ],
+    "sources": [
+      {
+        "name": "Europäische Kommission · ECAT",
+        "url": "https://algorithmic-transparency.ec.europa.eu/news/new-ecat-paper-risks-and-opportunities-ai-companions-young-people-2026-12-03_en"
+      }
+    ]
+  }
+]

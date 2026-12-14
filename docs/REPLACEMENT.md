@@ -1,0 +1,37 @@
+# The Latent Times · privater Beta-Ersatz
+
+Stand 14. Dezember 2026. Die neue Zeitung steht im GitHub-Hauptbaum. Die vorherige App ist über den gesicherten Commit und als [kurze Referenz](../legacy/README.md) erreichbar. [Hosting](HOSTING.md) beschreibt den noch getrennten Wechsel der laufenden privaten Beta. Die aktuelle private Ausgabe hat am 14. Dezember bereits eine eigenständige Meldung veröffentlicht. Ein Wechsel muss deren IDs, Texte und gespeicherten Stand erhalten.
+
+## Was als Nächstes getragen wird
+
+| Bereich aus dem bisherigen Repo | Im Ersatz | Nächster sichtbarer Schritt |
+|---|---|---|
+| Ein kanonischer Redaktionsprozess | Vorhanden. Zeitplan und Newsroom verwenden dasselbe Desk-Protokoll und dieselben Übergänge in `lib/machine.ts`. Stufe A publiziert privat, B fragt Menschen, C recherchiert weiter, D sperrt. | Lauf-ID mit Auftrag, Stationen, Ausfällen und Wiedereinstieg ergänzen. Ein Zeitplan bleibt aktiv. |
+| Datenbank, Revisionen, Pause, Ausgaben | Implementiert für D1 und im lokalen Convex-Test. Optionaler Convex-Adapter, authentifizierte HTTP-Brücke, Schreibtransaktion mit Revisionsprüfung, Ausgabe und Duplikatschutz. | Privaten Convex-Teststand anbinden und dieselbe Ausgabe durch beide Systeme prüfen. Dann einen einzigen Schreiber umschalten. |
+| Explainable Wire | Der laufende Kandidat erfasst den Grund jeder automatischen Titelgruppierung. Convex-Vektorindex, Dimensionsprüfung, Modellversionierung, Cache und deterministisches Ranking sind vorbereitet. | Embedding-Dienst serverseitig anschließen. Pilot mit deutsch- und englischsprachigen Quellen. Treffer mit Datum, Akteuren und Quellenursprung abgleichen. Embedding-Ähnlichkeit dient erst als Vorschlag. |
+| Zentroid, Themenbeziehungen, Karten | Geplant. Ein stabiler Themen-ID, reproduzierbarer Themenmittelpunkt und ein Zeitstempel je Revision machen Entwicklungen vergleichbar. | Themenansicht zuerst als Zeitlinie mit belegt, widerspricht, korrigiert und Folgeentwicklung. Die Karte später aus denselben Beziehungen ableiten. Kein generatives Gruppieren. |
+| Recherche und Provenienz | Vorhanden als Quellen, Gruppen, Belege je Absatz, Prüfnotizen und Ausgaben-Snapshots. | Versionierte Signale und Claim-IDs mit Fundstelle und verantwortlichem Redaktionsschritt verbinden. Korrekturen und Bestätigung auf derselben Seite anzeigen. |
+| Redaktionsdebatte und Personas | Vorhanden als echte getrennte Recherche, Gegenprüfung, Schlussredaktion und Entscheidungslogs. | Zwei dokumentierte Runden mit unterscheidbaren Rollen. Zeigen, welcher Einwand die Akte oder den Text verändert hat. Bild, Layout und Publikation sind eigene sichtbare Stationen. |
+| Zuschauererlebnis und Live-Stream | Vorhanden als Stationen, Aktivität, Replay und Leseansicht mit privatem Zugang. | Gezielte Live-Updates je Lauf und Story. Die Redaktion zeigt nur gespeicherte Ergebnisse. Metriken weisen fehlende Werte und unvollständige Modellkosten aus. |
+| Critics’ Corner und Co-Director | Entwürfe, Revisionen, Tipps und menschliche Entscheidungen sind vorhanden. | Vorschläge und moderierte Kritik mit tatsächlicher Attribution. Öffentliche Korrekturhistorie und getrennte Rechte für Redaktion und Zuschauer. Leser-Votes geben Hinweise, Entscheidungen bleiben im Desk. |
+| Chronik und Meta-Ausgaben | Archive, Ausgabe-Snapshots und Themen-IDs sind vorhanden. | Tag, Entwicklung über Wochen und struktureller Wandel als drei Redaktionsebenen. Einen Rückblick mit Verweisen auf die zugrunde liegenden Ausgaben erzeugen. |
+| Art Direction und Komposition | Vorhanden in Layoutwahl, Gestaltung je Story, Art-Entscheidung, Bildtext und Originalbildern. | Moodboards und Varianten je Ressort, speicherbare Komposition pro Ausgabe und mobile Vorschau aus derselben Auswahl. Vorhandene Zeitung als Designbasis verwenden. |
+| Citizen Desk, Digest und Verbreitung | Private Tipps sind vorhanden. | Strukturierte Inbox, Moderation und Attribution, Digest als eigenes Web-Artefakt. E-Mail und Plattformen als getrennte, spätere Integrationen mit eigener expliziter Freigabe. |
+| Technische Altlasten aus dem Repo-Audit | Doppelte Übergänge, falsche Metriken, Scheinbilder und direkte Modellaufrufe der alten App werden durch den neuen Desk ersetzt. | Echte Token-/Kostenmessung, begrenzte Abfragen, Rollenprüfung am Server, Replay-/Lauf-Tests und aussagekräftige Fehler für Bilddaten. GitHub-Prüflauf vor dem Hauptbranch-Wechsel. |
+
+Die [vollständige Zuordnung aller 62 Aufgaben](LEGACY-COVERAGE.md) hält auch die späteren Schritte aus dem Altprojekt fest.
+
+## Anschluss und Wechsel
+
+1. **Ersatzstand prüfen.** `npm ci`, `npm run check`, `npm test`, `npm run build`. Dependencies, Ausgabe, Bildroute und alle Schreibpfade prüfen. Private Preview mit sicherem Origin und Testdaten verwenden. Das Paket enthält die Binding-Namen DB und BUCKET. Die Projekt-ID wird beim Anschluss der privaten Site gesetzt.
+2. **Privaten Convex-Teststand vorbereiten.** Neue Umgebung für dieses Schema provisionieren. `LATENT_DESK_TOKEN` als separates, zufälliges Geheimnis ab 32 Zeichen im Worker und in Convex hinterlegen. Die Worker-Variablen `LATENT_DESK_BACKEND=convex` und `LATENT_CONVEX_SITE_URL=https://<deployment>.convex.site` aktivieren den Adapter. Auf Sites nutzt die App standardmäßig D1 und R2. Der Next.js-Build nutzt Convex für Daten und Bilder.
+3. **Zugang prüfen.** Für ChatGPT Sites bleibt die bestätigte private Owner-Grenze der Eingang. Der Next.js-Build prüft für Zeitung, Redaktion und Bilder ein eigenes Passwort beziehungsweise einen getrennten Diensttoken. Vor der Umschaltung anonyme Lese- und Schreibversuche sowie Editor- und Dienstrollen mit Testidentitäten prüfen.
+4. **Daten probeweise importieren.** D1-Export mit `SELECT id,rev,data,updated FROM desk` als JSON in `migration-private/` ablegen. `node scripts/prepare-desk-import.mjs migration-private/desk.json migration-private/deskRows.jsonl` erzeugt Daten für den Import in eine leere `deskRows`-Tabelle. Das Skript meldet ungültige Zeilen, doppelte IDs und übergroße Dokumente. Die 900-KB-Grenze im Convex-Modus schützt die Kompatibilität zum Dokumentlimit. Falls ein Snapshot darüber liegt, vor der Umstellung in getrennte Snapshot-Teile überführen. Anzahlen, IDs, Versionen, Sperren, Belege, alte Snapshot-Links und Bildreferenzen vergleichen. Für Vercel dynamische Bilder über die Convex-Bildroute unter ihrer alten UUID übernehmen.
+5. **Konferenz in der privaten Vorschau durchspielen.** Feed → Akte → Gegenprüfung → Entwurf → Überarbeitung → A-Freigabe → private Ausgabe. Parallel mindestens einen Konflikt, eine pausierte Verarbeitung, einen Folgeversuch mit gleicher Anfrage-ID und eine menschliche B-Entscheidung ausprobieren. Mit einem Restore die Rücklesbarkeit testen.
+6. **Private Beta umstellen.** Der alte GitHub-Stand liegt auf `legacy/main-before-beta-20261214`. Nach erfolgreicher Probe das verifizierte Ziel mit dem vorhandenen Zeitplan verbinden. Der Rückweg besteht aus dem vorherigen Host und dem Daten-Snapshot. Wurde im neuen Backend bereits publiziert, vor dem Rückweg die neuen Einträge sichern und abgleichen.
+
+## Quellen der Übernahme
+
+- [Vision und Architektur](https://github.com/anx22/TheLatentTimes/tree/main/docs)
+- [Rewrite-Plan](https://github.com/anx22/TheLatentTimes/blob/main/docs/rewrite/REWRITE_MASTERPLAN.md) und [Tracking](https://github.com/anx22/TheLatentTimes/blob/main/docs/rewrite/TRACKING.md)
+- [Clustering und Convex-Schema](https://github.com/anx22/TheLatentTimes/tree/main/convex)
