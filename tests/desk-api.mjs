@@ -51,14 +51,30 @@ try {
   await send({id,rev,action:'resume'},400)
   await send({id,rev,action:'resolve',message:'no'},400)
   await go('resolve',{message:'Omit the name.'},true)
-  await go('write',{role:4,patch:{deck:'A test of the editorial process, run in isolation.',variants:[tip.patch.title,'The paper under review'],paragraphs:['First paragraph. '.repeat(10),'Second paragraph.']}})
-  await go('write',{role:4,patch:{paragraphs:['First paragraph. '.repeat(10),'Second paragraph revised.']}})
+  const first='The trial measured how often readers could complete the task without help. Twelve volunteers used the revised protocol.'
+  const draft='The team recorded whether each volunteer needed help before completing the task.'
+  const revision='The revised protocol was tested with twelve volunteers. The result measures completion without help in that group.'
+  const picture={role:6,message:'No illustration.',patch:{image:'',caption:'',alt:''}}
+  const review={role:5,patch:{checks:[{url:tip.patch.sources[0].url,paragraph:1,claim:'Twelve volunteers used the revised protocol, as Table 1 specifies.'}],blockers:[],assessment},message:'Checked at source.'}
+  const reporting={role:3,reviewer:'Research checker',message:'Table 1 counts twelve participants. The study does not report a comparison group.'}
+  const copy={role:5,reviewer:'Copy reader',message:'The title asks what the trial showed. The last paragraph limits the result to twelve volunteers.'}
+  await go('write',{role:4,patch:{deck:'A test of the editorial process, run in isolation.',variants:[tip.patch.title,'The paper under review'],paragraphs:[first,draft]}})
+  await go('write',{role:4,patch:{paragraphs:[first,draft.replace(/\.$/,'!')]}})
+  await go('write',picture)
+  assert.match((await send({id,rev,action:'write',...review},400)).error,/change to the wording/)
+  await go('write',{role:4,patch:{paragraphs:['Dieser einleitende Satz liefert keinerlei belegte Erkenntnis. '.repeat(10),revision]}})
+  await go('write',picture)
+  assert.match((await send({id,rev,action:'write',...review},400)).error,/repeated sentences/)
+  await go('write',{role:4,patch:{paragraphs:[first,revision]}})
   await go('write',{patch:{locks:[0]}},true)
   await send({id,rev,action:'write',patch:{paragraphs:['Changed','Second paragraph.']}},400)
-  await go('write',{role:6,message:'No illustration.',patch:{image:'',caption:''}})
-  await go('write',{role:5,patch:{checks:[{url:tip.patch.sources[0].url,paragraph:1,claim:'Verified in the abstract.'}],blockers:[]},message:'Checked at source.'})
+  await go('write',picture)
   await send({id,rev,action:'approve',message:'Missing review.'},400)
-  const review={role:5,patch:{checks:[{url:tip.patch.sources[0].url,paragraph:1,claim:'Verified in the abstract.'}],blockers:[],assessment},message:'Checked at source.'}
+  assert.match((await send({id,rev,action:'write',...review},400)).error,/separate reporting and copy reviews/)
+  await go('note',reporting)
+  await go('note',{...copy,reviewer:reporting.reviewer})
+  assert.match((await send({id,rev,action:'write',...review},400)).error,/separate reporting and copy reviews/)
+  await go('note',copy)
   await send({id,rev,action:'write',...review,role:4},400)
   await go('write',{...review,patch:{...review.patch,assessment:{...assessment,dimensions:{...assessment.dimensions,promise:1}}}})
   await send({id,rev,action:'approve',message:'Weak title.'},400)
@@ -66,9 +82,12 @@ try {
   await go('approve',{role:7,message:'Ready to print.'})
   await go('write',{role:2,patch:{tone:'Dark'}})
   assert.equal((await read('id='+id)).assessment,undefined)
+  assert.equal((await read('id='+id)).reviewReceipts,undefined)
   await send({id,rev,action:'publish'},400)
   await send({id,rev,action:'write',...review},400)
   await go('write',{role:6,message:'Still type only.',patch:{image:'',caption:'',alt:''}})
+  await go('note',reporting)
+  await go('note',copy)
   await go('write',review)
   await go('approve',{role:7,message:'New proof checked.'})
   await send({action:'settings',auto:false,rev:0},200,true)
@@ -79,6 +98,7 @@ try {
   assert.equal((await read('issues=1')).length,1)
   assert.ok(!JSON.stringify(await read('edition=1',false)).includes('Private assignment'))
   assert.ok(!JSON.stringify(await read('edition=1',false)).includes(assessment.coldRead))
+  assert.ok(!JSON.stringify(await read('edition=1',false)).includes(copy.message))
   assert.ok(!JSON.stringify(await read('snapshot='+(await read('issues=1'))[0].id)).includes(assessment.coldRead))
   await go('reopen',{},true)
   assert.ok((await read('edition=1',false)).stories.some(v=>v.id===id))

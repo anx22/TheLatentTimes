@@ -76,7 +76,7 @@ export async function POST(req:Request){
  for(const [key,item] of items){
  if('status' in item){
  put('v3:event:'+key+':'+(item.rev+1),{action:a,role:c.role,rev:item.rev+1,id:key,by:agent?'AI desk':'Editor',result:item.log.at(-1),status:item.status,patch:c.patch})
- if(a==='publish')put('v3:issue:'+now+':'+key,{date:now,layout:item.layout,stories:[item,...stories.filter(t=>t.id!==key).map(t=>t.status==='Published'?t:t.live).filter(Boolean)].filter(t=>t?.lang==='en').slice(0,80).map(t=>({...t,log:[],assessment:undefined,pictureDecision:undefined,pitch:undefined,history:[],live:undefined,review:undefined,proof:undefined,art:undefined}))})
+ if(a==='publish')put('v3:issue:'+now+':'+key,{date:now,layout:item.layout,stories:[item,...stories.filter(t=>t.id!==key).map(t=>t.status==='Published'?t:t.live).filter(Boolean)].filter(t=>t?.lang==='en').slice(0,80).map(t=>({...t,log:[],assessment:undefined,pictureDecision:undefined,pitch:undefined,history:[],live:undefined,review:undefined,reviewReceipts:undefined,proof:undefined,art:undefined}))})
  }}
  const updates=items.map(([id,item])=>({id,rev:item.rev,data:JSON.stringify(item),updated:now}))
  if(updates.some(row=>new TextEncoder().encode(row.data).length>1450000))fail('Story file too large. Shorten the draft.')
@@ -107,7 +107,7 @@ export async function POST(req:Request){
  const match=radarMatch(title,stories)
  if(match&&match.story.sources.length<30){
  const prev=match.story
- prev.sources.push(source);prev.stage=1;delete prev.assessment;delete prev.review;delete prev.pictureDecision;prev.checks=[];prev.approved=false
+ prev.sources.push(source);prev.stage=1;delete prev.assessment;delete prev.review;delete prev.reviewReceipts;delete prev.pictureDecision;prev.checks=[];prev.approved=false
  prev.log.push({
   at:new Date().toISOString(),role:1,by:'Radar',
   body:match.method+' ('+match.similarity.toFixed(2)+') · '+title+' · '+source.url,

@@ -10,9 +10,11 @@ export type EventLine={role:number,body:string,at?:string,by?:string}
 export type Assessment={
  whyNow:string, baseline:string, consequence:string, contribution:string, readerNeed:string,
  countercase:string, coldRead:string, changes:string, coverChoice?:string,
+ coverCandidates?:{title:string,url:string}[],
  dimensions:Record<'relevance'|'evidence'|'promise'|'structure'|'language',number>
 }
-export type Story={assessment?:Assessment,pictureDecision?:string,alt?:string,id:string,rev:number,title:string,section:string,date:string,deck:string,format:string,tone:string,image:string,caption?:string,paragraphs:string[],sources:Source[],log:EventLine[],stage:number,status:string,until?:string,variants:string[],approved?:boolean,archive?:boolean,updates?:string[],live?:Story,history?:{title:string,deck:string,paragraphs:string[],at:string}[],checks?:{claim:string,url:string,paragraph?:number}[],blockers?:string[],pitch?:string,lang?:string,original?:string,focus?:number,layout?:string,decision?:string,question?:string,locks?:number[],angle?:string,review?:string,thread?:string,manual?:boolean,proof?:string,art?:string[],reconstructed?:boolean,revision?:string}
+export type ReviewReceipt={reviewer:string,outcome:string}
+export type Story={assessment?:Assessment,reviewReceipts?:Partial<Record<'reporting'|'copy',ReviewReceipt>>,pictureDecision?:string,alt?:string,id:string,rev:number,title:string,section:string,date:string,deck:string,format:string,tone:string,image:string,caption?:string,paragraphs:string[],sources:Source[],log:EventLine[],stage:number,status:string,until?:string,variants:string[],approved?:boolean,archive?:boolean,updates?:string[],live?:Story,history?:{title:string,deck:string,paragraphs:string[],at:string}[],checks?:{claim:string,url:string,paragraph?:number}[],blockers?:string[],pitch?:string,lang?:string,original?:string,focus?:number,layout?:string,decision?:string,question?:string,locks?:number[],angle?:string,review?:string,thread?:string,manual?:boolean,proof?:string,art?:string[],reconstructed?:boolean,revision?:string}
 export type Settings={rev:number,auto:boolean,last?:string,runs?:string[],feeds?:string[],metrics?:Record<string,{last?:string,error?:string,count:number}>,locked?:boolean}
 export type Desk={stories:Story[],settings:Settings}
 export const today=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date())

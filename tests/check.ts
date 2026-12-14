@@ -63,3 +63,9 @@ for(const key of ['relevance','structure']){
 assert.throws(()=>transition({...strong,pictureDecision:'No art',history:[{title:'Other title',paragraphs:open.paragraphs,deck:'Old',at:''}]},cmd('approve',{message:'Same copy'}),'AI desk'),/distinct/)
 console.log('Picture note, cover comparison, reassignment, distinct copy and review checks passed')
 assert.throws(()=>transition({...strong,image:'office',alt:'The same line',caption:'The same line.',pictureDecision:'Selected',history:[{title:'Other title',paragraphs:['Earlier text'],deck:'Old',at:''}]},cmd('approve',{message:'Same caption'}),'AI desk'),/Separate/)
+const coverProof={...strong,image:'',pictureDecision:'No art',history:[{title:'Earlier title',paragraphs:['Earlier reporting.'],deck:'Old',at:''}],reviewReceipts:{reporting:{reviewer:'Reporter',outcome:'Matched the contract terms to the filing.'},copy:{reviewer:'Copy reader',outcome:'The promised terms appear in the opening.'}}}
+const pressCover=cmd('approve',{message:'Check the cover candidates.'})
+assert.throws(()=>transition(coverProof,pressCover,'AI desk'),/two distinct, sourced cover candidates/)
+const selected={title:'New renewal terms',url:open.sources[0].url}
+const sameSource={title:'Different proposed cover',url:selected.url+'#same-file'}
+assert.throws(()=>transition({...coverProof,assessment:{...strong.assessment,coverCandidates:[selected,sameSource]}},pressCover,'AI desk'),/two distinct, sourced cover candidates/)
