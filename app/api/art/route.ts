@@ -2,14 +2,21 @@ import { runtimeEnv, privateHost } from "@/lib/runtime-env";
 import { accessDenied, authenticate } from "@/lib/private-access";
 import { isMediaId, isMediaType, matchesImageType } from "@/lib/media";
 import { mediaStore } from "@/lib/media-store";
+import { loadDesk } from "@/lib/editorial-store";
+import { publishedStories } from "@/lib/publication";
 
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const config = runtimeEnv();
-  if (privateHost && !await authenticate(request, config)) return accessDenied(config);
   const id = new URL(request.url).searchParams.get("id") || "";
   if (!isMediaId(id)) return new Response(null, { status: 404 });
   try {
+    if (privateHost && !await authenticate(request, config)) {
+      const { stories } = await loadDesk();
+      if (!publishedStories(stories).some(story => story.image === id)) {
+        return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
+      }
+    }
     const file = await mediaStore(config).read(id);
     return file ? new Response(file.body, {
       headers: {

@@ -31,8 +31,8 @@ export async function authenticate(request: Request, config: Pick<Cloudflare.Env
 export function accessDenied(config: Pick<Cloudflare.Env, "LATENT_BETA_PASSWORD">) {
   const headers = new Headers({ "Cache-Control": "private, no-store" });
   if ((config.LATENT_BETA_PASSWORD?.length ?? 0) < 24) {
-    return new Response("The private beta is awaiting configuration.", { status: 503, headers });
+    return new Response("The newsroom is awaiting configuration.", { status: 503, headers });
   }
-  headers.set("WWW-Authenticate", 'Basic realm="The Latent Times private beta", charset="UTF-8"');
-  return new Response("Private beta.", { status: 401, headers });
+  headers.set("WWW-Authenticate", 'Basic realm="The Latent Times Newsroom", charset="UTF-8"');
+  return new Response("Newsroom sign-in required.", { status: 401, headers });
 }

@@ -3,36 +3,38 @@ import {handbook} from "@/lib/service"
 import {runtimeEnv,privateHost} from '@/lib/runtime-env'
 import {accessDenied,authenticate} from '@/lib/private-access'
 import {mediaStore} from '@/lib/media-store'
-import {convexDeskStore,d1DeskStore,type DeskRow} from '@/lib/desk-store'
-import {edition} from '@/lib/edition'
-import {type Story,type Settings,migrate,canonical,normalized,domain,pictures} from '@/lib/paper'
+import {type DeskRow} from '@/lib/desk-store'
+import {database,loadDesk as load} from '@/lib/editorial-store'
+import {publicCopy,publishedStories} from '@/lib/publication'
+import {type Story,type Settings,canonical,normalized,domain,pictures} from '@/lib/paper'
 import {input,transition,start,fail,dupe} from '@/lib/machine'
 import {radarMatch,collect,feeds,unique} from '@/lib/radar'
 export const dynamic='force-dynamic'
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
 const settingId='_settings'
-function database() {
- const env=runtimeEnv()
- const mode = env.LATENT_DESK_BACKEND || 'd1'
- if(mode === 'convex') {
-  if(!env.LATENT_CONVEX_SITE_URL || !env.LATENT_DESK_TOKEN)fail('Convex desk is missing server configuration.')
-  return convexDeskStore(env.LATENT_CONVEX_SITE_URL,env.LATENT_DESK_TOKEN)
- }
- if(mode !== 'd1' || !env.DB)fail('Desk storage is missing server configuration.')
- return d1DeskStore(env.DB)
-}
-async function load(db = database()){
- const rows=await db.current()
- const map=new Map(rows.map(r=>[r.id,{...JSON.parse(r.data),rev:r.rev}]))
- const settings:Settings=map.get(settingId)||{auto:true,rev:0,feeds:Object.keys(feeds)}
- map.delete(settingId)
- settings.feeds=settings.feeds?.map(x=>x==="arXiv · KI"?"arXiv · AI":x)
- const stories:Story[]=[...Array.from(map.values()).map(migrate),...edition.filter(s=>!map.has(s.id))]
- return {stories,settings}
-}
 export async function GET(req:Request){
- if(privateHost&&!await authenticate(req,runtimeEnv()))return accessDenied(runtimeEnv())
  const q=new URL(req.url).searchParams,id=q.get('id')
+ const config=runtimeEnv(), actor=privateHost?await authenticate(req,config):'editor'
+ if(q.size===1&&q.get('edition')==='1'){
+  const {stories,settings}=await load()
+  return reply({
+   stories:publishedStories(stories).map(publicCopy),
+   ...(actor?{settings:{auto:settings.auto,rev:settings.rev}}:{})
+  })
+ }
+ if(q.size===1&&q.get('watch')==='1'){
+  const {stories}=await load()
+  return reply({stories:publishedStories(stories).map(story=>({
+   id:story.id,title:story.title,reconstructed:story.reconstructed,
+   log:story.log.filter(event=>event.by==='AI desk'||story.reconstructed&&!event.by)
+    .map(({role,at})=>({role,at}))
+  }))})
+ }
+ if(!actor)return accessDenied(config)
+ if(q.size===1&&q.get('signin')==='1'){
+  if(actor!=='editor')return accessDenied(config)
+  return new Response(null,{status:303,headers:{Location:'/#newsroom','Cache-Control':'private, no-store'}})
+ }
  if(q.has('craft')){
   const key=q.get('craft')||''
   if(!key||key==='1')return reply(Object.keys(craft))
@@ -46,8 +48,6 @@ export async function GET(req:Request){
  const r=await database().get(k)
  return r?reply(JSON.parse(r.data)):reply(null,404)}
  const desk=await load()
- if(q.has('watch'))return reply({stories:desk.stories.filter(t=>t.status==='Published').map(t=>({id:t.id,title:t.title,log:t.log.filter(e=>e.by==='AI desk'||t.reconstructed&&!e.by).map(e=>({role:e.role,at:e.at,body:!e.by&&t.reconstructed?e.body:undefined})),stage:t.stage,reconstructed:t.reconstructed}))})
- if(q.has('edition'))return reply({settings:{auto:desk.settings.auto,rev:desk.settings.rev},stories:desk.stories.flatMap(t=>t.status==='Published'||t.live?[{...(t.live||t),log:[],history:[],assessment:undefined,pictureDecision:undefined,pitch:undefined,locks:undefined,art:undefined,proof:undefined,review:undefined}]:[])})
  if(id)return reply(desk.stories.find(s=>s.id===id)||null)
  if(q.has('brief'))return reply({settings:desk.settings,queue:desk.stories.map(({id,rev,status,until,title,stage,sources,decision,manual,log,lang})=>({id,rev,status,until,title,stage,manual,lang,decision:!!decision,human:log.some(x=>x.by==="Editor"),urls:sources.map(s=>s.url)}))})
  return reply(desk)

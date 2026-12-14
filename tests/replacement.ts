@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { anyApi } from "convex/server";
 import { convexTest } from "convex-test";
 import { authenticate } from "../lib/private-access";
+import { edition } from "../lib/edition";
+import { publicCopy, publishedStories } from "../lib/publication";
 import schema from "../convex/schema";
 import { cosineSimilarity, embeddingDimensions, rankSignalCandidates } from "../lib/semantic";
 
@@ -93,3 +95,16 @@ assert.equal(image.headers.get("content-type"), "image/png");
 assert.deepEqual(new Uint8Array(await image.arrayBuffer()), png);
 assert.equal((await desk.fetch(imagePath + "&meta=1", { headers })).status, 204);
 console.log("Private Next host roles and Convex media round-trip passed.");
+
+const published = { ...edition[0], status: "Published", decision: "private" };
+const draft = { ...published, title: "Unpublished revision", status: "In progress" };
+assert.deepEqual(publishedStories([draft]), []);
+assert.deepEqual(publishedStories([{ ...draft, live: published }]), [published]);
+const forReaders = publicCopy({
+  ...published, log: [{ role: 0, body: "private" }],
+  sources: [{ name: "Example", url: "https://example.com/report", note: "private" }],
+});
+assert.equal(forReaders.decision, undefined);
+assert.deepEqual(forReaders.log, []);
+assert.deepEqual(forReaders.sources, [{ name: "Example", url: "https://example.com/report" }]);
+console.log("Public edition: published copy stays separate from drafts and private notes.");
