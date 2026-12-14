@@ -1,0 +1,89 @@
+import { anyApi } from "convex/server";
+import { convexTest } from "convex-test";
+import assert from "node:assert/strict";
+import schema from "../convex/schema.ts";
+import { GET, POST } from "../app/api/desk/route.ts";
+
+const modules = {
+  "../convex/_generated/api.js": async () => ({ internal: anyApi }),
+  "../convex/art.ts": () => import("../convex/art.ts"),
+  "../convex/desk.ts": () => import("../convex/desk.ts"),
+  "../convex/http.ts": () => import("../convex/http.ts"),
+};
+const backend = convexTest(schema, modules);
+const origin = "https://desk-connector.convex.site";
+process.env.LATENT_CONVEX_SITE_URL = origin;
+process.env.LATENT_DESK_TOKEN = "test-desk-credential-isolated-from-production";
+process.env.LATENT_BETA_PASSWORD = "test-editor-credential-isolated-from-production";
+process.env.LATENT_AUTOMATION_TOKEN = "test-automation-credential-isolated-from-production";
+const runner = { authorization: `Bearer ${process.env.LATENT_AUTOMATION_TOKEN}`, "x-latent-run": "edition-v3" };
+const editor = { authorization: "Basic " + btoa("editor:" + process.env.LATENT_BETA_PASSWORD) };
+const nativeFetch = globalThis.fetch;
+globalThis.fetch = (input, init) => {
+  const target = new URL(input);
+  assert.equal(target.origin, origin);
+  return backend.fetch(target.pathname + target.search, init);
+};
+
+try {
+  const url='https://example.org/api/desk'
+  const read=async (q,authed=true)=>(await GET(new Request(url+'?'+q,{headers:authed?runner:{}}))).json()
+  const send=async(body,expect=200,human=false)=>{
+   const res=await POST(new Request(url,{method:'POST',headers:{'content-type':'application/json',...human?editor:runner},body:JSON.stringify(body)}))
+   const v=await res.json();assert.equal(res.status,expect,JSON.stringify(v)+' '+body.action);return v
+  }
+  assert.equal((await GET(new Request(url+'?brief=1'))).status,401)
+  assert.deepEqual((await read('edition=1',false)).settings,undefined)
+  const modules=await read('craft=1')
+  assert.equal(modules.length,8)
+  for(const name of modules)assert.ok((await read('craft='+name)).text.length>1000)
+  assert.equal((await GET(new Request(url+'?craft=constructor',{headers:runner}))).status,404)
+  const assessment={whyNow:'The test opened on Monday.',baseline:'The protocol was closed.',consequence:'Editors can repeat the test.',contribution:'We compared the two protocols.',readerNeed:'Understand',countercase:'The sample is small.',coldRead:'An explanation of the experiment.',changes:'Narrowed the second paragraph.',dimensions:{relevance:2,evidence:2,promise:2,structure:2,language:2}}
+  const tip={action:'create',patch:{title:'What does the test show?',pitch:'Private assignment',sources:[{url:'https://example.com/paper',name:'Paper'}]},requestId:'new'}
+  const a=await send(tip)
+  assert.deepEqual(a,await send(tip))
+  const id=a.id
+  let rev=1
+  async function go(action,args={},human=false){const x=await send({action,id,rev,...args},200,human);rev++;assert.equal(x.rev,rev)}
+  await go('note',{role:0,message:'Original located.'})
+  await send({id,action:'write',rev:1,patch:{title:'stale edit'}},409)
+  await go('decision',{message:'Name the firm or withhold the name?'})
+  await send({id,rev,action:'resume'},400)
+  await send({id,rev,action:'resolve',message:'no'},400)
+  await go('resolve',{message:'Omit the name.'},true)
+  await go('write',{role:4,patch:{deck:'A test of the editorial process, run in isolation.',variants:[tip.patch.title,'The paper under review'],paragraphs:['First paragraph. '.repeat(10),'Second paragraph.']}})
+  await go('write',{role:4,patch:{paragraphs:['First paragraph. '.repeat(10),'Second paragraph revised.']}})
+  await go('write',{patch:{locks:[0]}},true)
+  await send({id,rev,action:'write',patch:{paragraphs:['Changed','Second paragraph.']}},400)
+  await go('write',{role:6,message:'No illustration.',patch:{image:'',caption:''}})
+  await go('write',{role:5,patch:{checks:[{url:tip.patch.sources[0].url,paragraph:1,claim:'Verified in the abstract.'}],blockers:[]},message:'Checked at source.'})
+  await send({id,rev,action:'approve',message:'Missing review.'},400)
+  const review={role:5,patch:{checks:[{url:tip.patch.sources[0].url,paragraph:1,claim:'Verified in the abstract.'}],blockers:[],assessment},message:'Checked at source.'}
+  await send({id,rev,action:'write',...review,role:4},400)
+  await go('write',{...review,patch:{...review.patch,assessment:{...assessment,dimensions:{...assessment.dimensions,promise:1}}}})
+  await send({id,rev,action:'approve',message:'Weak title.'},400)
+  await go('write',review)
+  await go('approve',{role:7,message:'Ready to print.'})
+  await go('write',{role:2,patch:{tone:'Dark'}})
+  assert.equal((await read('id='+id)).assessment,undefined)
+  await send({id,rev,action:'publish'},400)
+  await send({id,rev,action:'write',...review},400)
+  await go('write',{role:6,message:'Still type only.',patch:{image:'',caption:'',alt:''}})
+  await go('write',review)
+  await go('approve',{role:7,message:'New proof checked.'})
+  await send({action:'settings',auto:false,rev:0},200,true)
+  await send({id,rev,action:'publish'},400)
+  await send({action:'settings',auto:true,rev:1},200,true)
+  await go('publish',{requestId:'press'})
+  assert.equal((await read('id='+id)).status,'Published')
+  assert.equal((await read('issues=1')).length,1)
+  assert.ok(!JSON.stringify(await read('edition=1',false)).includes('Private assignment'))
+  assert.ok(!JSON.stringify(await read('edition=1',false)).includes(assessment.coldRead))
+  assert.ok(!JSON.stringify(await read('snapshot='+(await read('issues=1'))[0].id)).includes(assessment.coldRead))
+  await go('reopen',{},true)
+  assert.ok((await read('edition=1',false)).stories.some(v=>v.id===id))
+  assert.equal((await read('snapshot='+(await read('issues=1'))[0].id)).stories[0].title,tip.patch.title)
+  console.log('Vercel Desk API and Convex integration passed: create, idempotency, conflict, human decision, locks, evidence, pause, print, archive, revision.')
+} finally {
+  globalThis.fetch = nativeFetch;
+}

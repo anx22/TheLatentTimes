@@ -1,21 +1,10 @@
 import { convexRequest } from "./desk-store";
 import { portableMediaLimit } from "./media";
+import type { runtimeEnv } from "./runtime-env";
 
 type StoredMedia = { body: ReadableStream | null; contentType: string };
 
-export function mediaStore(env: Cloudflare.Env) {
-  const bucket = env.BUCKET;
-  if (bucket) return {
-    maxSize: 6_000_000,
-    has: async (id: string) => !!await bucket.head(id),
-    async read(id: string): Promise<StoredMedia | null> {
-      const file = await bucket.get(id);
-      return file ? { body: file.body, contentType: file.httpMetadata?.contentType || "image/webp" } : null;
-    },
-    async put(id: string, data: ArrayBuffer, contentType: string) {
-      await bucket.put(id, data, { httpMetadata: { contentType } });
-    },
-  };
+export function mediaStore(env: ReturnType<typeof runtimeEnv>) {
   if (!env.LATENT_CONVEX_SITE_URL || !env.LATENT_DESK_TOKEN) throw new Error("Media storage is awaiting configuration.");
   const request = convexRequest(env.LATENT_CONVEX_SITE_URL, env.LATENT_DESK_TOKEN);
   const path = (id: string, meta = false) => "/latent-art?id=" + encodeURIComponent(id) + (meta ? "&meta=1" : "");

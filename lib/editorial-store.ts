@@ -1,4 +1,4 @@
-import { convexDeskStore, d1DeskStore } from "@/lib/desk-store";
+import { convexDeskStore } from "@/lib/desk-store";
 import { edition } from "@/lib/edition";
 import { fail } from "@/lib/machine";
 import { migrate, type Settings } from "@/lib/paper";
@@ -9,13 +9,8 @@ const settingId = "_settings";
 
 export function database() {
   const env = runtimeEnv();
-  const mode = env.LATENT_DESK_BACKEND || "d1";
-  if (mode === "convex") {
-    if (!env.LATENT_CONVEX_SITE_URL || !env.LATENT_DESK_TOKEN) fail("Convex desk is missing server configuration.");
-    return convexDeskStore(env.LATENT_CONVEX_SITE_URL, env.LATENT_DESK_TOKEN);
-  }
-  if (mode !== "d1" || !env.DB) fail("Desk storage is missing server configuration.");
-  return d1DeskStore(env.DB);
+  if (!env.LATENT_CONVEX_SITE_URL || !env.LATENT_DESK_TOKEN) fail("Convex desk is missing server configuration.");
+  return convexDeskStore(env.LATENT_CONVEX_SITE_URL, env.LATENT_DESK_TOKEN);
 }
 
 export async function loadDesk(db = database()) {

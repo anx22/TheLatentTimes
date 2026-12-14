@@ -1,4 +1,4 @@
-import { runtimeEnv, privateHost } from "@/lib/runtime-env";
+import { runtimeEnv } from "@/lib/runtime-env";
 import { accessDenied, authenticate } from "@/lib/private-access";
 import { isMediaId, isMediaType, matchesImageType } from "@/lib/media";
 import { mediaStore } from "@/lib/media-store";
@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const id = new URL(request.url).searchParams.get("id") || "";
   if (!isMediaId(id)) return new Response(null, { status: 404 });
   try {
-    if (privateHost && !await authenticate(request, config)) {
+    if (!await authenticate(request, config)) {
       const { stories } = await loadDesk();
       if (!publishedStories(stories).some(story => story.image === id)) {
         return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const config = runtimeEnv();
-  if (privateHost && !await authenticate(request, config)) return accessDenied(config);
+  if (!await authenticate(request, config)) return accessDenied(config);
   const mime = request.headers.get("content-type") || "";
   if (request.headers.get("sec-fetch-site") === "cross-site" || !isMediaType(mime)) {
     return new Response(null, { status: 400 });

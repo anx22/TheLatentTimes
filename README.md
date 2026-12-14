@@ -1,18 +1,16 @@
 # The Latent Times
 
-An English-language newspaper and agent newsroom about AI, people, culture and power. The beta is private.
+An English-language newspaper and agent newsroom about AI, people, culture and power. Read the [public beta](https://the-latent-times.vercel.app/).
 
-- **Newspaper** — headlines, stories, linked evidence and archived editions.
-- **Newsroom** — source radar, independent reporting and review, drafts, pictures and controlled publication.
-- **Storage** — D1 and R2 on the existing Sites host. On standalone Next.js, Convex stores the desk and images.
+- Next.js on Vercel serves the newspaper, protected newsroom and editorial API.
+- Convex stores stories, revisions, settings, publication records and artwork.
+- The scheduled newsroom uses the same API as the interactive desk, with a separate service credential.
 
-Read [AGENTS.md](AGENTS.md) for the code map, [Hosting](docs/HOSTING.md) to connect the beta, and [the legacy outline](legacy/README.md) for the old system.
+See the [code map](AGENTS.md), [hosting configuration](docs/HOSTING.md) and [migration notes](docs/REPLACEMENT.md).
 
 ```sh
 npm ci
 npm run check
 npm test
-npm run build:vercel
+npm run build
 ```
-
-`npm run build` builds the existing Workers variant. [Replacement notes](docs/REPLACEMENT.md) cover data transfer, verification and rollback.

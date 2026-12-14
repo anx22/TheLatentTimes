@@ -1,4 +1,7 @@
+import type { runtimeEnv } from "./runtime-env";
+
 export type Actor = "editor" | "automation";
+type Config = ReturnType<typeof runtimeEnv>;
 
 export async function matchesSecret(expected: string | undefined, candidate: string, minimum: number) {
   if (!expected || expected.length < minimum || candidate.length > 512) return false;
@@ -8,7 +11,7 @@ export async function matchesSecret(expected: string | undefined, candidate: str
   return crypto.subtle.verify("HMAC", key, tag, encoder.encode(candidate));
 }
 
-export async function authenticate(request: Request, config: Pick<Cloudflare.Env, "LATENT_BETA_PASSWORD" | "LATENT_AUTOMATION_TOKEN">): Promise<Actor | null> {
+export async function authenticate(request: Request, config: Pick<Config, "LATENT_BETA_PASSWORD" | "LATENT_AUTOMATION_TOKEN">): Promise<Actor | null> {
   const credential = request.headers.get("authorization") || "";
   if (credential.length > 700) return null;
   if (credential.startsWith("Basic ")) {
@@ -28,7 +31,7 @@ export async function authenticate(request: Request, config: Pick<Cloudflare.Env
   return null;
 }
 
-export function accessDenied(config: Pick<Cloudflare.Env, "LATENT_BETA_PASSWORD">) {
+export function accessDenied(config: Pick<Config, "LATENT_BETA_PASSWORD">) {
   const headers = new Headers({ "Cache-Control": "private, no-store" });
   if ((config.LATENT_BETA_PASSWORD?.length ?? 0) < 24) {
     return new Response("The newsroom is awaiting configuration.", { status: 503, headers });

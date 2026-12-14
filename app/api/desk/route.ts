@@ -1,6 +1,6 @@
 import craft from '@/lib/craft.json'
 import {handbook} from "@/lib/service"
-import {runtimeEnv,privateHost} from '@/lib/runtime-env'
+import {runtimeEnv} from '@/lib/runtime-env'
 import {accessDenied,authenticate} from '@/lib/private-access'
 import {mediaStore} from '@/lib/media-store'
 import {type DeskRow} from '@/lib/desk-store'
@@ -14,7 +14,7 @@ const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cach
 const settingId='_settings'
 export async function GET(req:Request){
  const q=new URL(req.url).searchParams,id=q.get('id')
- const config=runtimeEnv(), actor=privateHost?await authenticate(req,config):'editor'
+ const config=runtimeEnv(), actor=await authenticate(req,config)
  if(q.size===1&&q.get('edition')==='1'){
   const {stories,settings}=await load()
   return reply({
@@ -54,14 +54,14 @@ export async function GET(req:Request){
 }
 export async function POST(req:Request){
  try{
- const identity=privateHost?await authenticate(req,runtimeEnv()):null
- if(privateHost&&!identity)return accessDenied(runtimeEnv())
+ const config=runtimeEnv(), identity=await authenticate(req,config)
+ if(!identity)return accessDenied(config)
  if(!req.headers.get('content-type')?.includes('application/json')||req.headers.get('sec-fetch-site')==='cross-site')return reply({error:'Access denied.'},403)
  const result=input.safeParse(await req.json());if(!result.success)return reply({error:'Check input · '+result.error.issues[0].path.join(' / ')+' · '+result.error.issues[0].message},400)
  const db=database(),c=result.data,{stories,settings}=await load(db),a=c.action
  const tag=req.headers.get('x-latent-run')
  if(tag&&tag!=='edition-v3')fail('Outdated newsroom protocol.')
- const agent=privateHost?identity==='automation':tag==='edition-v3'||(!req.headers.get('oai-authenticated-user-id')&&!req.headers.get('sec-fetch-site'))
+ const agent=identity==='automation'
  if(agent&&['settings','resolve','reopen'].includes(a))fail("An editor is required.")
 
  if(c.requestId){
@@ -86,7 +86,7 @@ export async function POST(req:Request){
  const by=agent?'AI desk':'Editor'
  if(agent&&a==="create"&&c.patch.locks)fail("Only editors may set locks.")
  if(agent&&!settings.auto)fail("Automation paused.")
- if(c.patch.image&&!Object.hasOwn(pictures,c.patch.image)&&!await mediaStore(runtimeEnv()).has(c.patch.image))fail('Image not found.')
+ if(c.patch.image&&!Object.hasOwn(pictures,c.patch.image)&&!await mediaStore(config).has(c.patch.image))fail('Image not found.')
  if(['scan','settings','observe'].includes(a)){
  if(settings.rev!==c.rev)fail("Revision changed. Reload the file.")
  const updates=new Map<string,Story|Settings>()
