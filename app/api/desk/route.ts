@@ -31,9 +31,9 @@ export async function GET(req:Request){
   }))})
  }
  if(!actor)return accessDenied(config)
- if(q.size===1&&q.get('signin')==='1'){
+ if(q.get('signin')==='1'&&(q.size===1||q.size===2&&q.get('return')==='letters')){
   if(actor!=='editor')return accessDenied(config)
-  return new Response(null,{status:303,headers:{Location:'/#newsroom','Cache-Control':'private, no-store'}})
+  return new Response(null,{status:303,headers:{Location:q.get('return')==='letters'?'/#newsroom/letters':'/#newsroom','Cache-Control':'private, no-store'}})
  }
  if(q.has('craft')){
   const key=q.get('craft')||''

@@ -1,4 +1,5 @@
 "use client"
+import {portableMediaLimit} from "@/lib/media"
 import {useEffect,useState,useRef} from "react"
 import {Newspaper,Radio,Plus,X,Check,Pause,Play,Settings2,BookOpen,Layers3,ChevronDown,History,Scan,RotateCcw,RefreshCw,Upload,ChevronRight,Clock3} from 'lucide-react'
 import {type Story,type Desk,type Source,roles,stages,sections,tones,formats,gates,domain,score,layouts,grade,pictures,imagePath,visible,normalized} from '@/lib/paper'
@@ -39,7 +40,8 @@ function Edit({step,s,stories,send,notify}:{step:number,s:Story,stories:Story[],
  const checklist=gates(s)
  const similar=stories.filter(t=>t.id!==s.id&&t.status==='In progress'&&!t.live).sort((a,b)=>score(b.title,s.title)-score(a.title,s.title))
  async function upload(f?:File){if(!f)return
- try{const r=await fetch('/api/art',{method:'POST',headers:{'Content-Type':f.type},body:f});if(!r.ok)throw Error();const id=(await r.json() as {id:string}).id;update({image:id,art:[...new Set([id,...draft.art||[]])].slice(0,8),caption:'',alt:''})}catch{notify('Choose a PNG, JPEG or WebP up to 6 MB.')}}
+ if(f.size>portableMediaLimit){notify('Choose a PNG, JPEG or WebP up to 4 MB.');return}
+ try{const r=await fetch('/api/art',{method:'POST',headers:{'Content-Type':f.type},body:f});if(!r.ok)throw Error();const id=(await r.json() as {id:string}).id;update({image:id,art:[...new Set([id,...draft.art||[]])].slice(0,8),caption:'',alt:''})}catch{notify('Choose a PNG, JPEG or WebP up to 4 MB.')}}
  const patchSelect=(key:"section"|"tone"|"format",opts:string[],label:string)=><label>{label}<select disabled={!can} value={draft[key]} onChange={e=>update({[key]:e.target.value})}>{opts.map(t=><option key={t}>{t}</option>)}</select></label>
  return <div className="work">
  {step===0&&<><Sources s={s}/>{s.id==="mother"&&<img src="/contact.webp" alt={s.alt||s.caption}/>}{s.pitch&&<blockquote>{s.pitch}</blockquote>}

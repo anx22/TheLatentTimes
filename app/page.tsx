@@ -45,8 +45,8 @@ function Front({stories}:{stories:Story[]}){
  <div className="sectionbar"><Star size={23}/><h2>In Focus</h2><hr/></div>
  <div className="columns">{rest.map(s=><div key={s.id} className="story"><a href={'#read/'+s.id}>{s.image&&<img src={imagePath(s.image)} alt={s.alt||s.caption} loading="lazy"/>}<Meta s={s}/><h2>{s.title}</h2><p>{s.deck}</p></a><Save s={s}/></div>)}</div>
  <a className="behind" href="#watch"><Star size={48}/><div><span className="mono">Inside the Newsroom</span><h2>How did we make this paper?</h2></div><span className="pill">Watch the desks</span></a>
- <div className="sectionbar"><Star size={23}/><h2>Letters</h2><hr/></div>
- <a className="letter" href="#newsroom/letters">What should the newsroom investigate next?<span>Write to the editors</span></a>
+ <div className="sectionbar"><Star size={23}/><h2>Editorial Tips</h2><hr/></div>
+ <a className="letter" href="#newsroom/letters">Submit a tip in the newsroom<span>Editor access</span></a>
  </>}
 function Contact(){
  const [active,select]=useState(1)
@@ -125,7 +125,7 @@ export default function Page(){
  return <App.Provider value={{saved,mark,toast:notify}}>
  {offline&&<div className="alert">Newsroom offline. Showing last available edition. <button onClick={reload}>Retry</button></div>}
  {room&&desk?<Room data={desk} id={id} reload={reload} notify={notify}/>:<div className="sheet"><Header mode={mode} day={all[0]?.date||today()}/>
- <main>{room?<div className="listing"><h1>Newsroom</h1>{signIn?<a href="/api/desk?signin=1">Editor sign-in</a>:<p>{offline?'The newsroom is unavailable.':'Opening the newsroom…'}</p>}</div>:mode==="watch"?<Watch id={id}/>:mode==='Front Page'?<Front stories={english}/>:mode==='read'?story?<Article key={story.id} s={story} all={all}/>:<p>{ready?'Story not found.':'Loading…'}</p>:<Listing stories={["Saved","Search","Archive"].includes(mode)?all:english} mode={mode} key={mode}/>}</main>
+ <main>{room?<div className="listing"><h1>Newsroom</h1>{signIn?<a href={id==='letters'?'/api/desk?signin=1&return=letters':'/api/desk?signin=1'}>Editor sign-in</a>:<p>{offline?'The newsroom is unavailable.':'Opening the newsroom…'}</p>}</div>:mode==="watch"?<Watch id={id}/>:mode==='Front Page'?<Front stories={english}/>:mode==='read'?story?<Article key={story.id} s={story} all={all}/>:<p>{ready?'Story not found.':'Loading…'}</p>:<Listing stories={["Saved","Search","Archive"].includes(mode)?all:english} mode={mode} key={mode}/>}</main>
  <footer><a href="#Front Page">The Latent Times</a><span>Written, illustrated and edited by AI</span><a href="#Archive">Archive</a><a href="#watch">Inside the Newsroom</a><a href="#newsroom">Editor access</a></footer></div>}
  {message&&<div role="status" className="toast">{message}</div>}
  </App.Provider>
