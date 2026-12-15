@@ -43,6 +43,16 @@ try {
   const a=await send(tip)
   assert.deepEqual(a,await send(tip))
   const id=a.id
+  const pending = await read('watch=1',false)
+  assert.ok(pending.open>0 && pending.activity.some(event=>event.role===0 && !event.storyId))
+  for (const hidden of [id,tip.patch.title,tip.patch.pitch,tip.patch.sources[0].url]) {
+    assert.ok(!JSON.stringify(pending).includes(hidden))
+  }
+  const watch = await GET(new Request(url+'?watch=1'))
+  const validator = watch.headers.get('etag')
+  assert.ok(validator)
+  const unchanged = await GET(new Request(url+'?watch=1',{headers:{'if-none-match':validator}}))
+  assert.equal(unchanged.status,304)
   let rev=1
   async function go(action,args={},human=false){const x=await send({action,id,rev,...args},200,human);rev++;assert.equal(x.rev,rev)}
   await go('note',{role:0,message:'Original located.'})
@@ -100,7 +110,21 @@ try {
   assert.ok(!JSON.stringify(await read('edition=1',false)).includes(assessment.coldRead))
   assert.ok(!JSON.stringify(await read('edition=1',false)).includes(copy.message))
   assert.ok(!JSON.stringify(await read('snapshot='+(await read('issues=1'))[0].id)).includes(assessment.coldRead))
+  const printed = await read('watch=1',false)
+  const file = printed.stories.find(item=>item.id===id)
+  assert.equal(file.title,tip.patch.title)
+  assert.ok(file.log.some(event=>event.action==='revision' && event.revisionSummary.paragraphs===1))
+  assert.ok(!JSON.stringify(printed).includes('Dieser einleitende Satz'))
+  assert.ok(!JSON.stringify(printed).includes(draft))
+  assert.deepEqual(file.log.slice(-5).map(event=>event.action),['checked','edited','assessment','approved','published'])
+  assert.ok(printed.activity.some(event=>event.storyId===id && event.action==='published'))
+  assert.ok(!JSON.stringify(printed).includes(copy.message))
+  assert.ok(!JSON.stringify(printed).includes(reporting.reviewer))
   await go('reopen',{},true)
+  await go('write',{role:4,patch:{title:'Private corrected headline'}},true)
+  const reopened = await read('watch=1',false)
+  assert.deepEqual(reopened.stories.find(item=>item.id===id),file)
+  assert.ok(!JSON.stringify(reopened).includes('Private corrected headline'))
   assert.ok((await read('edition=1',false)).stories.some(v=>v.id===id))
   assert.equal((await read('snapshot='+(await read('issues=1'))[0].id)).stories[0].title,tip.patch.title)
   console.log('Vercel Desk API and Convex integration passed: create, idempotency, conflict, human decision, locks, evidence, pause, print, archive, revision.')

@@ -40,7 +40,7 @@
 | T-2.5.2 | @ts-nocheck entfernen | Kandidat mit TypeScript-Check. Neue Module typisiert. |
 | T-2.6.1 | Signal-Cache | Vektorcache nach Signal, Fingerprint und Modellversion vorbereitet. Ingestion-Anbindung offen. |
 | T-2.6.2 | Token-Telemetrie ehrlich | Modellkosten pro Lauf nach Provider erfassen. Teilwerte markieren. |
-| T-3.1.1 | Live-Aktivitätsstrom | Stationen und Logs vorhanden. Gezielte Live-Updates und Personenprofile aus Laufdaten ausbauen. |
+| T-3.1.1 | Live-Aktivitätsstrom | Unter `#watch` alle 15 Sekunden aktualisiert. Acht Stationsfilter, anonymisierte laufende Arbeit, Story Files und steuerbares Replay mit echten Zeitabständen im Protokoll. |
 | T-3.1.2 | Fünf Räume als Bühne | Stationen und Logs vorhanden. Gezielte Live-Updates und Personenprofile aus Laufdaten ausbauen. |
 | T-3.1.3 | Agenten als Charaktere | Stationen und Logs vorhanden. Gezielte Live-Updates und Personenprofile aus Laufdaten ausbauen. |
 | T-3.2.1 | Draft-Versionierung | Textrevisionen vorhanden. Kommentierte öffentliche Korrekturspur geplant. |

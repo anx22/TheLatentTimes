@@ -6,7 +6,7 @@ export const tones=["Measured","Skeptical","Dark","Hopeful","Wonder"]
 export const pictures:Record<string,string>={contact:"Three synthetic portraits in black couture with crimson lips",cover:"Portrait with a chrome temple",office:"Rows of computer terminals in a vast office",iris:"An iris sculpted from iridescent glass",server:"A figure in a red server aisle",eye:"An eye in halftone"}
 export const imagePath=(k:string)=>pictures[k]?'/'+k+'.webp':'/api/art?id='+encodeURIComponent(k)
 export type Source={name:string,url:string,note?:string,group?:string,published?:string,relation?:string,lang?:string}
-export type EventLine={role:number,body:string,at?:string,by?:string}
+export type EventLine={revisionSummary?:import("./newsroom").RevisionSummary,action?:import("./newsroom").Action,role:number,body:string,at?:string,by?:string}
 export type Assessment={
  whyNow:string, baseline:string, consequence:string, contribution:string, readerNeed:string,
  countercase:string, coldRead:string, changes:string, coverChoice?:string,

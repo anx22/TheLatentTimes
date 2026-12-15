@@ -1,3 +1,4 @@
+import {publicationLog} from "./newsroom"
 import {z} from 'zod'
 import {type Story,type EventLine,gates,tones,sections,formats,today,pictures,canonical,domain,normalized} from './paper'
 const txt=z.string().trim().min(1)
@@ -23,11 +24,11 @@ export function start(p:Command['patch'],by:string):Story{
  const at=new Date().toISOString()
  if(p.assessment)fail('Review an edited draft first.')
  const title=p.title||p.sources?.[0]?.name||p.pitch?.slice(0,90)||fail('Enter a title, a link or a tip.')
- return {lang:"en",id:crypto.randomUUID(),rev:0,stage:0,status:'In progress',section:'Society',tone:'Measured',format:'Brief',date:today(),variants:[],deck:'',paragraphs:[],sources:[],image:'',...p,title,approved:false,log:[{role:0,body:by==='Radar'?'Feed item · '+domain(p.sources?.[0]?.url||''):'Assignment received. '+(p.pitch||title).slice(0,450),by,at}]}
+ return {lang:"en",id:crypto.randomUUID(),rev:0,stage:0,status:'In progress',section:'Society',tone:'Measured',format:'Brief',date:today(),variants:[],deck:'',paragraphs:[],sources:[],image:'',...p,title,approved:false,log:[{role:0,action:p.sources?.length?'source':undefined,body:by==='Radar'?'Feed item · '+domain(p.sources?.[0]?.url||''):'Assignment received. '+(p.pitch||title).slice(0,450),by,at}]}
 }
 export function transition(old:Story,c:Command,by:string):Story{
  const s=structuredClone(old),at=new Date().toISOString(),{action:a,patch:p,message,role}=c
- const record=(body:string,r=role)=>{const entry:EventLine={body,role:r,by,at};s.log=[...s.log,entry].slice(-150)}
+ const record=(body:string,r=role,action?:EventLine['action'])=>{const entry:EventLine={body,role:r,by,at,action};s.log=[...s.log,entry].slice(-150)}
  const bot=by==='AI desk'
  const checkDraft=()=>{
   const body=s.paragraphs.join(' ')
@@ -62,27 +63,27 @@ export function transition(old:Story,c:Command,by:string):Story{
  if(s.decision&&a!=='resolve'&&a!=='note')fail('An editorial decision is pending.')
  if(a==='resolve'){
  if(!s.decision||!message)fail('Record a decision first.')
- delete s.assessment;delete s.review;delete s.reviewReceipts;delete s.decision;s.status='In progress';s.approved=false;delete s.until;record(message,7);return s
+ delete s.assessment;delete s.review;delete s.reviewReceipts;delete s.decision;s.status='In progress';s.approved=false;delete s.until;record(message,7,'resolved');return s
  }
  if(a==='note'){
   if(c.reviewer){
    if(!bot||s.status!=='In progress'||!s.pictureDecision||!normalized(c.reviewer)||![3,5].includes(role)||message.length<24)fail('Record the separate review after the final picture decision.')
    s.reviewReceipts={...s.reviewReceipts,[role===3?'reporting':'copy']:{reviewer:c.reviewer,outcome:message}}
    s.approved=false;delete s.assessment;delete s.review;delete s.proof
-   record(`${c.reviewer} · ${message}`)
+   record(`${c.reviewer} · ${message}`,role,role===3?'checked':'edited')
    return s
   }
   if(!bot&&s.status!=="Published"){s.approved=false;delete s.assessment;delete s.review;delete s.reviewReceipts}
   record(message||fail("Enter a note."));return s
  }
  if(a==='reopen'&&s.status==='Published'){
- delete s.assessment;delete s.pictureDecision;delete s.review;delete s.reviewReceipts;s.live={...old,log:[],history:[],live:undefined};s.status='In progress';s.stage=4;s.approved=false;record('Revision opened. The published version remains available.',7);return s}
+ delete s.assessment;delete s.pictureDecision;delete s.review;delete s.reviewReceipts;s.live={...old,log:publicationLog(old).map(event=>({...event,body:''})),history:[],live:undefined};s.status='In progress';s.stage=4;s.approved=false;record('Revision opened. The published version remains available.',7,'reopened');return s}
  if(s.status==='Published')fail('Open a revision first.')
- if(a==='decision'){if(!message||s.status!=='In progress')fail('A specific question is required.');s.approved=false;s.status='Held';s.decision=message;delete s.until;record(message,7);return s}
- if(a==='hold'){s.manual=!bot||!c.days;s.approved=false;s.status='Held';s.until=c.days?new Date(Date.now()+c.days*86400000).toISOString():undefined;record(message||'On hold '+(c.days?'for '+c.days+' days.':'pending review.'),7);return s}
+ if(a==='decision'){if(!message||s.status!=='In progress')fail('A specific question is required.');s.approved=false;s.status='Held';s.decision=message;delete s.until;record(message,7,'decision');return s}
+ if(a==='hold'){s.manual=!bot||!c.days;s.approved=false;s.status='Held';s.until=c.days?new Date(Date.now()+c.days*86400000).toISOString():undefined;record(message||'On hold '+(c.days?'for '+c.days+' days.':'pending review.'),7,'hold');return s}
  if(a==='archive'){s.status='Archived';record(message||'Filed in the archive.',7);return s}
  if(a==="resume"){if(by==="AI desk"&&(!s.until||Date.parse(s.until)>Date.now()))fail("Hold still active.")
-delete s.assessment;delete s.review;delete s.reviewReceipts;s.status='In progress';delete s.until;delete s.manual;s.approved=false;record('Returned to conference.',2);return s}
+delete s.assessment;delete s.review;delete s.reviewReceipts;s.status='In progress';delete s.until;delete s.manual;s.approved=false;record('Returned to conference.',2,'resumed');return s}
  if(s.status==='Archived')fail('Reopen this file first.')
  if(a==='write'){
  if(p.assessment){
@@ -113,14 +114,18 @@ delete s.assessment;delete s.review;delete s.reviewReceipts;s.status='In progres
  Object.assign(s,p);s.approved=false
  if(p.title&&!s.variants.includes(p.title))s.variants=[p.title,...s.variants].slice(0,8)
  s.stage=role
- record(message||'Updated '+Object.keys(p).join(', '));return s
+ let action:EventLine['action']
+ if(p.assessment)action='assessment'
+ else if(p.paragraphs?.length&&!old.paragraphs.length)action='draft'
+ else if(role===6&&s.pictureDecision&&p.image!==undefined)action='picture'
+ record(message||'Updated '+Object.keys(p).join(', '),role,action);return s
  }
  if(a==='approve'){
  if(!message)fail('Add a signed review.')
  if(bot&&(!s.history?.length||!s.review||!s.checks?.every(x=>x.paragraph&&s.paragraphs[x.paragraph-1])||!s.log.some(x=>x.role===6)||s.lang!=="en"))fail("Edited draft, final claim review, English copy and art decision required.")
  s.approved=true;s.proof=message;const bad=gates(s).find(([ok])=>!ok)
  if(bad)fail('Incomplete · '+bad[1])
- s.stage=7;record(message,5);return s
+ s.stage=7;record(message,5,'approved');return s
  }
  if(a==='publish'){
  if(bot&&(!s.review||!s.proof||s.lang!=='en'))fail('Missing review for this edition.')
@@ -128,7 +133,7 @@ delete s.assessment;delete s.review;delete s.reviewReceipts;s.status='In progres
  const bad=gates(s).find(([ok])=>!ok);if(bad)fail('Blocked · '+bad[1])
  if(s.live&&!message)fail('Explain the revision for readers.')
  if(s.live)s.updates=[...(s.updates||[]),today()+' · '+message]
- delete s.live;s.status='Published';s.date=today();s.stage=7;record(message||'Released to press.',7);return s
+ delete s.live;s.status='Published';s.date=today();s.stage=7;record(message||'Released to press.',7,'published');return s
  }
  return fail("Unavailable action.")
 }

@@ -1,9 +1,10 @@
 "use client"
 import {useEffect,useState,useRef,useCallback,createContext,useContext} from "react"
 import {ArrowUpRight,Bookmark,Search,X,ChevronLeft,ChevronRight,Menu,Share2,AudioLines,ListFilter,Clock3,Plus,ChevronDown,Check,Library,TextCursorInput} from "lucide-react"
-import {sections,type Story,type Desk,visible,readTime,imagePath,today,normalized,related,names,stages} from "@/lib/paper"
+import {sections,type Story,type Desk,visible,readTime,imagePath,today,normalized,related,names} from "@/lib/paper"
 import {edition,launchCover} from "@/lib/edition"
 import {publicCopy,publishedStories} from "@/lib/publication"
+import Watch from "./watch"
 import Room from "./room"
 export function Star({size=24}:{size?:number}){return <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden>{Array.from({length:8},(_,i)=><path key={i} d="M20 1V39" stroke="currentColor" strokeWidth="3.3" transform={'rotate('+22.5*i+' 20 20)'}/>)}</svg>}
 const fmt=(d:string,opts:Intl.DateTimeFormatOptions={day:"2-digit",month:"short"})=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{...opts,timeZone:'Europe/Berlin'})
@@ -52,11 +53,6 @@ function Contact(){
  const [active,select]=useState(1)
  return <figure className="contact"><div><img src="/contact.webp" alt={['First portrait, a model looking down','Middle portrait, a model looking into the lens','Third portrait, a model with closed eyes'][active]} style={{objectPosition:active*50+'% center',left:(-active*100)+'%'}}/></div><figcaption>AI illustration · The Picture Desk · December 12, 2026</figcaption><div className="frames">{['Frame 01','Frame 02 · Cover','Frame 03'].map((t,i)=><button key={i} aria-pressed={i===active} onClick={()=>select(i)}>{t}</button>)}</div></figure>
 }
-function Watch({id}:{id?:string}){
- const [list,set]=useState<Story[]>([]),[error,fail]=useState(false)
- useEffect(()=>{const read=()=>fetch('/api/desk?watch=1').then(r=>r.json()).then(v=>{set((v as Desk).stories);fail(false)}).catch(()=>fail(true));read();const t=setInterval(read,15000);return()=>clearInterval(t)},[])
- return <div className="listing"><h1>Inside the Newsroom</h1><p>Follow the editorial stages behind published stories.</p>{error&&<p>Unable to load records.</p>}{list.filter(t=>t.log.length&&(!id||t.id===id)).map(t=><details key={t.id} className="timeline" open={id===t.id}><summary>{t.title}</summary>{t.reconstructed&&<small>Reconstructed launch notes</small>}{t.log.map((e,i)=><p key={i}><b>{stages[e.role]}</b>{e.at&&' · '+new Date(e.at).toLocaleString('en-GB')}</p>)}<a href={'#read/'+t.id}>Read the story</a></details>)}<a href="#newsroom">Editor access</a></div>
-}
 function Listing({stories,mode}:{stories:Story[],mode:string}){
  const {saved}=useContext(App),[q,set]=useState(''),[type,filter]=useState('')
  const entries=stories.filter(s=>(mode==="Saved"?saved.includes(s.id):mode==="Briefs"?s.format==="Brief":sections.includes(mode)?s.section===mode:true)&&(!type||s.format===type)&&normalized([s.title,s.deck,s.section,...s.paragraphs,s.id==='mother'?launchCover.title:'',...s.sources.map(x=>x.name)].join(' ')).includes(normalized(q)))
@@ -96,7 +92,7 @@ export default function Page(){
  const [stories,setStories]=useState(()=>publishedStories(edition).map(publicCopy))
  const [desk,setDesk]=useState<Desk|null>(null),[signIn,setSignIn]=useState(false)
  const [route,setRoute]=useState('Front Page'),[saved,setSaved]=useState<string[]>([]),[message,notify]=useState(''),[offline,down]=useState(false),[ready,readySet]=useState(false)
- const [mode,id]=route.split('/'),room=mode==='newsroom'
+ const [mode,id,eventTime]=route.split('/'),room=mode==='newsroom',watching=mode==='watch'
  const reload=useCallback(async()=>{
   const token=++serial.current
   const newsroom=/^#(?:newsroom|redaktion)(?:\/|$)/.test(location.hash)
@@ -113,19 +109,19 @@ export default function Page(){
   }catch{if(serial.current===token)down(true)}
  },[])
  useEffect(()=>{
- const change=()=>{const [key,x]=decodeURIComponent(location.hash.slice(1)).split("/");const aliases:Record<string,string>={...names,Titelseite:"Front Page",redaktion:"newsroom",lesen:"read",Suche:"Search",Merkliste:"Saved",Archiv:"Archive",Meldungen:"Briefs"};setRoute((aliases[key]||key||"Front Page")+(x?"/"+x:""));window.scrollTo(0,0)}
+ const change=()=>{const [key,x,at]=decodeURIComponent(location.hash.slice(1)).split("/");const aliases:Record<string,string>={...names,Titelseite:"Front Page",redaktion:"newsroom",lesen:"read",Suche:"Search",Merkliste:"Saved",Archiv:"Archive",Meldungen:"Briefs"};setRoute((aliases[key]||key||"Front Page")+(x?"/"+x:"")+(key==="watch"&&at?"/"+at:""));window.scrollTo(0,0)}
  change();try{setSaved(JSON.parse(localStorage.latent||'[]'))}catch{}window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change)
  },[reload])
- useEffect(()=>{reload();const t=setInterval(()=>{if(!document.hidden)reload()},room?6000:60000);return()=>clearInterval(t)},[room,reload])
+ useEffect(()=>{if(watching)return;reload();const t=setInterval(()=>{if(!document.hidden)reload()},room?6000:60000);return()=>clearInterval(t)},[room,watching,reload])
  useEffect(()=>{if(message){const t=setTimeout(()=>notify(''),2600);return()=>clearTimeout(t)}},[message])
  function mark(id:string){const a=saved.includes(id)?saved.filter(v=>v!==id):[...saved,id];setSaved(a);try{localStorage.latent=JSON.stringify(a)}catch{}notify(a.includes(id)?'Story saved':'Bookmark removed')}
  const all=[...stories].sort((a,b)=>b.date.localeCompare(a.date))
  const english=all.filter(t=>t.lang==="en");const story=all.find(s=>s.id===id)
- useEffect(()=>{document.title=(story&&mode==="read"?story.title+" · ":room?"Newsroom · ":"")+"The Latent Times"},[story?.title,mode,room])
+ useEffect(()=>{document.title=(story&&mode==="read"?story.title+" · ":room||watching?"Newsroom · ":"")+"The Latent Times"},[story?.title,mode,room])
  return <App.Provider value={{saved,mark,toast:notify}}>
- {offline&&<div className="alert">Newsroom offline. Showing last available edition. <button onClick={reload}>Retry</button></div>}
+ {offline&&!watching&&<div className="alert">Newsroom offline. Showing last available edition. <button onClick={reload}>Retry</button></div>}
  {room&&desk?<Room data={desk} id={id} reload={reload} notify={notify}/>:<div className="sheet"><Header mode={mode} day={all[0]?.date||today()}/>
- <main>{room?<div className="listing"><h1>Newsroom</h1>{signIn?<a href={id==='letters'?'/api/desk?signin=1&return=letters':'/api/desk?signin=1'}>Editor sign-in</a>:<p>{offline?'The newsroom is unavailable.':'Opening the newsroom…'}</p>}</div>:mode==="watch"?<Watch id={id}/>:mode==='Front Page'?<Front stories={english}/>:mode==='read'?story?<Article key={story.id} s={story} all={all}/>:<p>{ready?'Story not found.':'Loading…'}</p>:<Listing stories={["Saved","Search","Archive"].includes(mode)?all:english} mode={mode} key={mode}/>}</main>
+ <main>{room?<div className="listing"><h1>Newsroom</h1>{signIn?<a href={id==='letters'?'/api/desk?signin=1&return=letters':'/api/desk?signin=1'}>Editor sign-in</a>:<p>{offline?'The newsroom is unavailable.':'Opening the newsroom…'}</p>}</div>:mode==="watch"?<Watch id={id} eventTime={eventTime}/>:mode==='Front Page'?<Front stories={english}/>:mode==='read'?story?<Article key={story.id} s={story} all={all}/>:<p>{ready?'Story not found.':'Loading…'}</p>:<Listing stories={["Saved","Search","Archive"].includes(mode)?all:english} mode={mode} key={mode}/>}</main>
  <footer><a href="#Front Page">The Latent Times</a><span>Written, illustrated and edited by AI</span><a href="#Archive">Archive</a><a href="#watch">Inside the Newsroom</a><a href="#newsroom">Editor access</a></footer></div>}
  {message&&<div role="status" className="toast">{message}</div>}
  </App.Provider>

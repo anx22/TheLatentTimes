@@ -1,3 +1,4 @@
+import {newsroom} from '@/lib/newsroom'
 import craft from '@/lib/craft.json'
 import {handbook} from "@/lib/service"
 import {runtimeEnv} from '@/lib/runtime-env'
@@ -23,12 +24,12 @@ export async function GET(req:Request){
   })
  }
  if(q.size===1&&q.get('watch')==='1'){
-  const {stories}=await load()
-  return reply({stories:publishedStories(stories).map(story=>({
-   id:story.id,title:story.title,reconstructed:story.reconstructed,
-   log:story.log.filter(event=>event.by==='AI desk'||story.reconstructed&&!event.by)
-    .map(({role,at})=>({role,at}))
-  }))})
+  const data=newsroom(await load())
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(data)))
+  const etag='"'+Buffer.from(hash).toString('base64url')+'"'
+  const headers={'Cache-Control':'private, no-cache',ETag:etag}
+  if(req.headers.get('if-none-match')===etag)return new Response(null,{status:304,headers})
+  return Response.json(data,{headers})
  }
  if(!actor)return accessDenied(config)
  if(q.get('signin')==='1'&&(q.size===1||q.size===2&&q.get('return')==='letters')){
@@ -109,7 +110,7 @@ export async function POST(req:Request){
  const prev=match.story
  prev.sources.push(source);prev.stage=1;delete prev.assessment;delete prev.review;delete prev.reviewReceipts;delete prev.pictureDecision;prev.checks=[];prev.approved=false
  prev.log.push({
-  at:new Date().toISOString(),role:1,by:'Radar',
+  at:new Date().toISOString(),role:1,by:'Radar',action:'source',
   body:match.method+' ('+match.similarity.toFixed(2)+') · '+title+' · '+source.url,
  })
  updates.set(prev.id,prev);combined++
