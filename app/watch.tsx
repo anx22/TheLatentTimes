@@ -6,6 +6,7 @@ import { actions, type Newsroom, type Activity, type PublicEvent, type PublicFil
 import { roles, stages } from "@/lib/paper"
 import { Emblem } from "./emblem"
 import "./watch.css"
+import {Proof, ProofNav} from "./proof"
 
 const descriptions = [
   "The wire picks up new reports, research papers and tips.",
@@ -283,6 +284,7 @@ function editionDetail(file: PublicFile, event: PublicEvent) {
     ].filter(Boolean)
     return "Changed in this revision · " + changes.join(", ")
   }
+  if(event.action==="disclosure")return "An editor updated the selection of public draft excerpts."
   if (event.action === "checked")
     return "The source checker filed a review of the claims and their supporting evidence."
   if (event.action === "edited")
@@ -387,7 +389,8 @@ function StoryFile({ file, eventTime }: { file: PublicFile; eventTime?: string }
           Read story <ArrowUpRight size={17} />
         </a>
       </div>
-      {event ? (
+      {!file.reconstructed&&<ProofNav view={eventTime} file={file}/>}
+      {!file.reconstructed&&eventTime&&(eventTime==="proof"||eventTime==="changes"||eventTime.startsWith("change-"))?<Proof file={file} view={eventTime}/>:event ? (
         <div className="press-layout">
           <div className="press-machine">
             <div className="press-strip">
@@ -406,6 +409,7 @@ function StoryFile({ file, eventTime }: { file: PublicFile; eventTime?: string }
               </div>
               <h2>{eventName(event)}</h2>
               <p>{editionDetail(file, event)}</p>
+              {event.at && file.releases.some(r=>r.at===event.at)&&<a className="proof-jump" href={"#watch/"+file.id+"/change-"+event.at}>Compare wording <ArrowUpRight size={16}/></a>}
             </div>
             <div className="press-controls">
               <button aria-label="Previous event" disabled={!index} onClick={() => jump(index - 1)}>

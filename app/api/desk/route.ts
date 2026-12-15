@@ -1,3 +1,4 @@
+import {issue,verify,fingerprint,reviewIdentity} from "@/lib/receipts"
 import {newsroom} from '@/lib/newsroom'
 import craft from '@/lib/craft.json'
 import {handbook} from "@/lib/service"
@@ -39,7 +40,8 @@ export async function GET(req:Request){
  if(q.has('craft')){
   const key=q.get('craft')||''
   if(!key||key==='1')return reply(Object.keys(craft))
-  return Object.hasOwn(craft,key)?reply({module:key,text:craft[key as keyof typeof craft]}):reply({error:'Unknown desk module.'},404)
+  if(id&&(!/^[a-zA-Z0-9_-]{1,80}$/.test(id)))return reply({error:'Invalid file ID.'},400)
+  return Object.hasOwn(craft,key)?reply({module:key,text:craft[key as keyof typeof craft],...(id?issue(id,key,config.LATENT_DESK_TOKEN):{})}):reply({error:'Unknown desk module.'},404)
  }
  if(q.has('runbook'))return new Response(handbook,{headers:{'Content-Type':'text/plain; charset=utf-8'}})
  if(q.has('issues')){
@@ -77,7 +79,7 @@ export async function POST(req:Request){
  for(const [key,item] of items){
  if('status' in item){
  put('v3:event:'+key+':'+(item.rev+1),{action:a,role:c.role,rev:item.rev+1,id:key,by:agent?'AI desk':'Editor',result:item.log.at(-1),status:item.status,patch:c.patch})
- if(a==='publish')put('v3:issue:'+now+':'+key,{date:now,layout:item.layout,stories:[item,...stories.filter(t=>t.id!==key).map(t=>t.status==='Published'?t:t.live).filter(Boolean)].filter(t=>t?.lang==='en').slice(0,80).map(t=>({...t,log:[],assessment:undefined,pictureDecision:undefined,pitch:undefined,history:[],live:undefined,review:undefined,reviewReceipts:undefined,proof:undefined,art:undefined}))})
+ if(a==='publish')put('v3:issue:'+now+':'+key,{date:now,layout:item.layout,stories:[item,...stories.filter(t=>t.id!==key).map(t=>t.status==='Published'?t:t.live).filter(Boolean)].filter(t=>t?.lang==='en').slice(0,80).map(t=>({...t,log:[],assessment:undefined,pictureDecision:undefined,pitch:undefined,history:[],live:undefined,review:undefined,reviewReceipts:undefined,previousReviews:undefined,moduleStamps:undefined,proof:undefined,art:undefined}))})
  }}
  const updates=items.map(([id,item])=>({id,rev:item.rev,data:JSON.stringify(item),updated:now}))
  if(updates.some(row=>new TextEncoder().encode(row.data).length>1450000))fail('Story file too large. Shorten the draft.')
@@ -134,6 +136,10 @@ export async function POST(req:Request){
  }else{
  const old=stories.find(s=>s.id===c.id)||fail('File not found.')
  if(old.rev!==c.rev)fail("Revision changed. Reload the file.")
+ if(c.reviewer && a==='note'){
+  if(c.agentRef)c.agentRef=reviewIdentity(old.id,c.agentRef)
+  else if(agent)fail("Provide the distinct agentRef for this review.")
+ }
  if(a==='split'){
  const picked=old.sources.find(x=>x.url===c.target)||fail('Select a source.')
  if(old.status!=='In progress'||old.sources.length<2)fail('Select an open cluster.')
@@ -147,6 +153,13 @@ export async function POST(req:Request){
  s=transition(old,{...c,action:'write',patch:{sources:unique([...old.sources,...other.sources]).slice(0,32),pitch:[old.pitch,other.title,other.pitch].filter(Boolean).join('\n').slice(0,5000)},role:1,message:'Merged with “'+other.title+'”. Original filed in archive.'},by)
  items.push([other.id,transition(other,{...c,action:'archive',message:'Merged into “'+old.title+'“'},by)])
  }else s=transition(old,c,by)
+ if(a==="write" && c.patch.assessment && (agent||c.moduleReceipts)){
+  const r=s.reviewReceipts?.reporting, k=s.reviewReceipts?.copy
+  if(!r?.ref||!k?.ref||r.ref===k.ref)fail("Two distinct agent references are required.")
+  s.moduleStamps=verify(s,c.moduleReceipts||[],config.LATENT_DESK_TOKEN)
+  s.copyDigest=fingerprint(s)
+ }
+ if(agent&&['approve','publish'].includes(a)&&(!s.moduleStamps?.length||s.copyDigest!==fingerprint(s)))fail("Missing module receipts or stale proof. Repeat final assessment.")
  if(a==="publish"&&stories.some(t=>t.id!==s.id&&(t.decision||t.manual)&&(normalized(t.title)===normalized(s.title)||s.sources.some(x=>t.sources.some(y=>canonical(x.url)===canonical(y.url))))))fail("A related file requires an editor decision.")
  if(a==='publish'&&stories.some(t=>t.id!==s.id&&t.status==='Published'&&normalized(t.title)===normalized(s.title)))fail('Headline already published.')
  }

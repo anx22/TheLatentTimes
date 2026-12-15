@@ -74,6 +74,7 @@ function Article({s,all}:{s:Story,all:Story[]}){
  {s.updates?.map((t,i)=><small key={i}>Update · {t}</small>)}
  {s.sources.length>0&&<div className="sourceList"><h3>Sources & evidence</h3>{s.sources.map((v,i)=><a href={v.url} target="_blank" rel="noreferrer" key={i}>{i+1}. {v.name}<small>{s.checks?.filter(c=>c.url===v.url).map(x=>x.claim).join(" ")||v.note}</small></a>)}</div>} {siblings.length>0&&<details className="timeline"><summary>Follow this thread · {s.thread}</summary>{siblings.map(t=><a key={t.id} href={"#read/"+t.id}>{fmt(t.date)} · {t.title}</a>)}</details>}
  <a className="redlink" href={'#watch/'+s.id}><Star/>Inside the newsroom</a>
+ {!s.reconstructed&&s.lang==="en"&&<div className="article-records"><a href={'#watch/'+s.id+'/changes'}>Compare edits <ArrowUpRight size={15}/></a><a href={'#watch/'+s.id+'/proof'}>Review record <ArrowUpRight size={15}/></a></div>}
  {next&&<a href={'#read/'+next.id} className="more"><span className="mono">Read next</span><h2>{next.title}</h2></a>}
  </div></article>
 }

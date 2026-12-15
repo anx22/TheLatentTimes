@@ -16,3 +16,11 @@ The Radar scans its configured feeds and groups open files by headline and cross
 ## Release verification
 
 Run `npm run check`, `npm test` and `npm run build`. Verify the public edition and a published image without credentials, then check authenticated routes and editor and runner permissions. Use an isolated backend for publication testing. Keep data exports and artwork backups outside Git.
+
+### Publication records
+
+For a commissioned English story fetch the station text with `GET /api/desk?craft=NAME&id=ID`. Each receipt binds the story, exact guide version and server time using HMAC-SHA256. Return the receipt strings as top-level `moduleReceipts` on the assessment command. The five core guides are mandatory for automated publication. Optional guides also appear when submitted. A receipt expires after six hours or a new editorial reopening. Changing the desk secret invalidates outstanding signatures. The newsroom stores verified metadata only. Public readers can compare guide digests but cannot independently verify an HMAC.
+
+Use actual agent task references on the two reviewer notes. The API hashes them per story, compares them and invalidates the reviews on a copy or picture change. This proves two distinct references were filed. The runner is the sole authenticated principal, so independent execution remains an attestation until the runtime supplies separately signed identities. Never submit invented references. Earlier editions retain their own record and missing fields remain unknown.
+
+Published updates compare the last public version with its replacement. Private history is excluded by default. Editors can release or withdraw individual fields from an earlier edit at Writing Desk → Public draft excerpts. Both sides of a selected field become public. Review for privacy and identify any error in the public explanation. Withdrawals cannot remove copies already downloaded.

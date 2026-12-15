@@ -1,6 +1,8 @@
+import {records,type Release,type ReviewRecord} from "./proof"
 import { canonical, domain, roles, visible, type Desk, type EventLine, type Story } from "./paper"
 
 export const actions = {
+  disclosure: "Draft selection updated",
   source: "Source received",
   draft: "Draft saved",
   revision: "Copy revised",
@@ -27,6 +29,8 @@ export type PublicFile = {
   original?: string
   date: string
   reconstructed: boolean
+  releases: Release[]
+  reviews: ReviewRecord[]
   log: PublicEvent[]
   edition: {
     sources: string[]
@@ -125,6 +129,8 @@ export function newsroom({ stories, settings }: Desk): Newsroom {
         title: published.title,
         date: published.date,
         reconstructed,
+        releases: published.releases || [],
+        reviews: records(published),
         log,
         edition,
       })

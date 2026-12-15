@@ -1,4 +1,5 @@
 "use client"
+import {Disclosure} from "./disclosure"
 import {portableMediaLimit} from "@/lib/media"
 import {useEffect,useState,useRef} from "react"
 import {Newspaper,Radio,Plus,X,Check,Pause,Play,Settings2,BookOpen,Layers3,ChevronDown,History,Scan,RotateCcw,RefreshCw,Upload,ChevronRight,Clock3} from 'lucide-react'
@@ -57,7 +58,7 @@ function Edit({step,s,stories,send,notify}:{step:number,s:Story,stories:Story[],
  {!s.sources.length&&<p>Add a source at the Wire first.</p>}
  <label>Open objections<textarea placeholder="No open objections" disabled={!can} value={draft.blockers?.join('\n')||''} onChange={e=>update({blockers:e.target.value.split('\n')})}/></label>
  {can&&<button className="btn" onClick={()=>write({checks:draft.checks?.filter(x=>x.claim.trim()),blockers:draft.blockers?.filter(x=>x.trim())},'Updated evidence and objections.')}>Save checks</button>}</>}
- {step===4&&<>{s.history?.length?<details className="diff"><summary>Compare with previous draft</summary>{s.paragraphs.map((t,i)=>t!==s.history![0].paragraphs[i]&&<div key={i}><del>{s.history![0].paragraphs[i]}</del><ins>{t}</ins></div>)}{s.history[0].paragraphs.slice(s.paragraphs.length).map((t,i)=><del key={i}>{t}</del>)}</details>:null}<label>Headline<input disabled={!can} value={draft.title} onChange={e=>update({title:e.target.value})}/></label>
+ {step===4&&<><Disclosure file={s} send={send}/>{s.history?.length?<details className="diff"><summary>Compare with previous draft</summary>{s.paragraphs.map((t,i)=>t!==s.history![0].paragraphs[i]&&<div key={i}><del>{s.history![0].paragraphs[i]}</del><ins>{t}</ins></div>)}{s.history[0].paragraphs.slice(s.paragraphs.length).map((t,i)=><del key={i}>{t}</del>)}</details>:null}<label>Headline<input disabled={!can} value={draft.title} onChange={e=>update({title:e.target.value})}/></label>
  <label>Standfirst<textarea disabled={!can} value={draft.deck} onChange={e=>update({deck:e.target.value})}/></label>
  <label>Body · Separate paragraphs with blank lines<textarea className="copy" disabled={!can} value={draft.paragraphs.join('\n\n')} onChange={e=>update({paragraphs:e.target.value.split('\n\n')})}/></label>
  {can&&<button className="btn" onClick={()=>write({title:draft.title,deck:draft.deck,paragraphs:split(draft.paragraphs.join('\n'))},'Updated copy. Recheck the affected claims.')}>Save draft</button>}

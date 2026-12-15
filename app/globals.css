@@ -259,3 +259,7 @@ nav a{line-height:42px}
 .counterEssay p{font:clamp(20px,1.8vw,28px)/1.28 News;letter-spacing:-.015em;margin-bottom:1em}
 .counterEssay a{display:flex;gap:8px;font-size:14px;border-bottom:1px solid;width:fit-content;padding-bottom:5px}
 @media(max-width:700px){.counterEssay{display:block;padding:28px}.counterEssay h2{margin:28px 0}}
+.article-records{display:flex;border:1px solid var(--ink);flex-wrap:wrap}
+.article-records a{font:500 14px Inter;display:flex;align-items:center;justify-content:center;gap:6px;flex:1 0 134px;min-height:46px}
+.article-records a:hover{color:var(--red)}
+.article-records a+a{border-left:1px solid}

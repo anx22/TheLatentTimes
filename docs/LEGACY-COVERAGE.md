@@ -43,8 +43,8 @@
 | T-3.1.1 | Live-Aktivitätsstrom | Unter `#watch` alle 15 Sekunden aktualisiert. Acht Stationsfilter, anonymisierte laufende Arbeit, Story Files und steuerbares Replay mit echten Zeitabständen im Protokoll. |
 | T-3.1.2 | Fünf Räume als Bühne | Stationen und Logs vorhanden. Gezielte Live-Updates und Personenprofile aus Laufdaten ausbauen. |
 | T-3.1.3 | Agenten als Charaktere | Stationen und Logs vorhanden. Gezielte Live-Updates und Personenprofile aus Laufdaten ausbauen. |
-| T-3.2.1 | Draft-Versionierung | Textrevisionen vorhanden. Kommentierte öffentliche Korrekturspur geplant. |
-| T-3.2.2 | Critics' Corner sichtbar | Textrevisionen vorhanden. Kommentierte öffentliche Korrekturspur geplant. |
+| T-3.2.1 | Draft-Versionierung | Vergleich veröffentlichter Fassungen und gezielt freigegebener Entwurfsauszüge unter #watch/ID/changes. Auswahl und Rücknahme am Writing Desk. |
+| T-3.2.2 | Critics' Corner sichtbar | Prüfbogen unter #watch/ID/proof mit fünf Einzelwerten, getrennten Prüfeinträgen und signierten Abrufbelegen. Agentenidentität bleibt Selbstauskunft. |
 | T-3.3.0 | Identität/Governance | Private Eingriffe vorhanden. Rollenbasiertes Kuratieren und Leserimpulse geplant. |
 | T-3.3.1 | Signal boosten/Angle | Private Eingriffe vorhanden. Rollenbasiertes Kuratieren und Leserimpulse geplant. |
 | T-3.3.2 | In Debatte mitstimmen | Private Eingriffe vorhanden. Rollenbasiertes Kuratieren und Leserimpulse geplant. |

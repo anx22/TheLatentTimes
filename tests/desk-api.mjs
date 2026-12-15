@@ -65,9 +65,11 @@ try {
   const draft='The team recorded whether each volunteer needed help before completing the task.'
   const revision='The revised protocol was tested with twelve volunteers. The result measures completion without help in that group.'
   const picture={role:6,message:'No illustration.',patch:{image:'',caption:'',alt:''}}
-  const review={role:5,patch:{checks:[{url:tip.patch.sources[0].url,paragraph:1,claim:'Twelve volunteers used the revised protocol, as Table 1 specifies.'}],blockers:[],assessment},message:'Checked at source.'}
-  const reporting={role:3,reviewer:'Research checker',message:'Table 1 counts twelve participants. The study does not report a comparison group.'}
-  const copy={role:5,reviewer:'Copy reader',message:'The title asks what the trial showed. The last paragraph limits the result to twelve volunteers.'}
+  const required=['commissioning','reporting','copy','writing','editing']
+  const moduleReceipts=await Promise.all(required.map(async name=>(await read('craft='+name+'&id='+id)).receipt))
+  const review={role:5,moduleReceipts,patch:{checks:[{url:tip.patch.sources[0].url,paragraph:1,claim:'Twelve volunteers used the revised protocol, as Table 1 specifies.'}],blockers:[],assessment},message:'Checked at source.'}
+  const reporting={role:3,agentRef:'agent-facts',reviewer:'Research checker',message:'Table 1 counts twelve participants. The study does not report a comparison group.'}
+  const copy={role:5,agentRef:'agent-proof',reviewer:'Copy reader',message:'The title asks what the trial showed. The last paragraph limits the result to twelve volunteers.'}
   await go('write',{role:4,patch:{deck:'A test of the editorial process, run in isolation.',variants:[tip.patch.title,'The paper under review'],paragraphs:[first,draft]}})
   await go('write',{role:4,patch:{paragraphs:[first,draft.replace(/\.$/,'!')]}})
   await go('write',picture)
@@ -88,6 +90,12 @@ try {
   await send({id,rev,action:'write',...review,role:4},400)
   await go('write',{...review,patch:{...review.patch,assessment:{...assessment,dimensions:{...assessment.dimensions,promise:1}}}})
   await send({id,rev,action:'approve',message:'Weak title.'},400)
+  for(const bad of [[],moduleReceipts.slice(1),[...moduleReceipts,moduleReceipts[0]],[moduleReceipts[0]+'a',...moduleReceipts.slice(1)],[(await read('craft=commissioning&id=wrong')).receipt,...moduleReceipts.slice(1)]]){
+    assert.match((await send({id,rev,action:'write',...review,moduleReceipts:bad},400)).error,/module receipt/)
+  }
+  await go('note',{...copy,agentRef:reporting.agentRef})
+  assert.match((await send({id,rev,action:'write',...review},400)).error,/distinct agent/)
+  await go('note',copy)
   await go('write',review)
   await go('approve',{role:7,message:'Ready to print.'})
   await go('write',{role:2,patch:{tone:'Dark'}})
@@ -120,13 +128,45 @@ try {
   assert.ok(printed.activity.some(event=>event.storyId===id && event.action==='published'))
   assert.ok(!JSON.stringify(printed).includes(copy.message))
   assert.ok(!JSON.stringify(printed).includes(reporting.reviewer))
+  assert.equal(file.reviews[0].modules.length,5)
+  assert.equal(file.reviews[0].reviewers,'reported')
+  for(const secret of [copy.agentRef,reporting.agentRef,...moduleReceipts]) assert.ok(!JSON.stringify(printed).includes(secret))
+  const edit=file.log.findLast(e=>e.action==='revision')
+  const share={target:edit.at,message:'We narrowed the finding to the sample.',fields:[]}
+  const published=await read('id='+id)
+  share.fields=['Paragraph '+(published.history[0].paragraphs.findIndex((t,i)=>t!==published.paragraphs[i])+1)]
+  await send({id,rev,action:'disclose',...share},400)
+  await send({id,rev,action:'disclose',...share,fields:['Headline']},400,true)
+  await go('disclose',share,true)
+  const shared=(await read('watch=1',false)).stories.find(item=>item.id===id)
+  assert.equal(shared.releases[0].changes.length,1)
+  assert.equal(shared.releases[0].changes[0].field,share.fields[0])
+  await go('disclose',{...share,fields:[]},true)
+  const withdrawn=(await read('watch=1',false)).stories.find(item=>item.id===id)
+  assert.equal(withdrawn.releases.length,0)
   await go('reopen',{},true)
   await go('write',{role:4,patch:{title:'Private corrected headline'}},true)
   const reopened = await read('watch=1',false)
-  assert.deepEqual(reopened.stories.find(item=>item.id===id),file)
+  assert.deepEqual(reopened.stories.find(item=>item.id===id),withdrawn)
   assert.ok(!JSON.stringify(reopened).includes('Private corrected headline'))
   assert.ok((await read('edition=1',false)).stories.some(v=>v.id===id))
   assert.equal((await read('snapshot='+(await read('issues=1'))[0].id)).stories[0].title,tip.patch.title)
+  await go('write',{role:4,patch:{title:tip.patch.title,deck:'An updated public standfirst for the second printing.',paragraphs:[first,revision]}},true)
+  await go('write',picture,true)
+  await go('note',reporting,true)
+  await go('note',copy,true)
+  await send({id,rev,action:'write',...review},400,true)
+  const fresh=await Promise.all(required.map(async name=>(await read('craft='+name+'&id='+id)).receipt))
+  await go('write',{...review,moduleReceipts:fresh},true)
+  await go('approve',{role:7,message:'Updated proof reviewed.'},true)
+  await go('publish',{message:'A new standfirst for clarity.'},true)
+  const latest=(await read('watch=1',false)).stories.find(item=>item.id===id)
+  assert.equal(latest.reviews.length,2)
+  assert.deepEqual(latest.reviews[1],file.reviews[0])
+  assert.equal(latest.releases.length,1)
+  assert.equal(latest.releases[0].changes[0].field,'Standfirst')
+  assert.equal(latest.releases[0].changes[0].before,file.edition.deck)
+  assert.ok(!JSON.stringify(latest).includes('Private corrected headline'))
   console.log('Vercel Desk API and Convex integration passed: create, idempotency, conflict, human decision, locks, evidence, pause, print, archive, revision.')
 } finally {
   globalThis.fetch = nativeFetch;
