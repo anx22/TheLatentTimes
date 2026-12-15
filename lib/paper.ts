@@ -15,6 +15,7 @@ export type Assessment={
 }
 export type ReviewReceipt={ref?:string,at?:string,reviewer:string,outcome:string}
 export type Story={
+ quality?:import('./quality').ReviewState
  moduleStamps?:import("./proof").ModuleStamp[]
  previousReviews?:import("./proof").ReviewRecord[]
  releases?:import("./proof").Release[]

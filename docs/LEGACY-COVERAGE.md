@@ -66,3 +66,7 @@
 | T-4.3.3 | Attribution + Debatte | Tipps vorhanden. Moderationsstatus, Attribution und redaktionelle Rückmeldung planen. |
 | T-4.4.1 | Digest-Generator | Web-Digest vorbereiten. Versand erst bei eigener späterer Anbindung. |
 | T-4.4.2 | Zustellung Web/E-Mail | Web-Digest vorbereiten. Versand erst bei eigener späterer Anbindung. |
+
+### Verification update · 15 December 2026
+
+T-2.3.1, T-2.3.2 and T-2.4.1 now include a mandatory independent style finding, source-to-passage ledger, signed challenge for each reviewer, return to editing on objection, and a private quality log with repeatable controls. The original source reader still carries responsibility for semantic verification. A separate identity provider and automatic truth determination are outside this implementation.

@@ -7,6 +7,7 @@ export const actions = {
   draft: "Draft saved",
   revision: "Copy revised",
   picture: "Picture decision recorded",
+  styled: "Style review filed",
   checked: "Source check filed",
   edited: "Copy review filed",
   assessment: "Final assessment filed",

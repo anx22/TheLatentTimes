@@ -1,3 +1,4 @@
+import {generateKeyPairSync,sign} from "node:crypto"
 import { anyApi } from "convex/server";
 import { convexTest } from "convex-test";
 import assert from "node:assert/strict";
@@ -34,6 +35,8 @@ try {
   }
   assert.equal((await GET(new Request(url+'?brief=1'))).status,401)
   assert.deepEqual((await read('edition=1',false)).settings,undefined)
+  assert.equal((await GET(new Request(url+'?audit=1'))).status,401)
+  assert.equal((await GET(new Request(url+'?proof=file'))).status,401)
   const modules=await read('craft=1')
   assert.equal(modules.length,8)
   for(const name of modules)assert.ok((await read('craft='+name)).text.length>1000)
@@ -68,8 +71,23 @@ try {
   const required=['commissioning','reporting','copy','writing','editing']
   const moduleReceipts=await Promise.all(required.map(async name=>(await read('craft='+name+'&id='+id)).receipt))
   const review={role:5,moduleReceipts,patch:{checks:[{url:tip.patch.sources[0].url,paragraph:1,claim:'Twelve volunteers used the revised protocol, as Table 1 specifies.'}],blockers:[],assessment},message:'Checked at source.'}
+  const ledger={role:3,patch:{checks:review.patch.checks},links:[{check:1,locator:'Table 1',support:'What does the test show? Twelve volunteers tested the protocol. Readers completed a task in isolation in a test of the editorial process. No control group.',covers:['headline','deck','p1','p2']}]}
   const reporting={role:3,agentRef:'agent-facts',reviewer:'Research checker',message:'Table 1 counts twelve participants. The study does not report a comparison group.'}
   const copy={role:5,agentRef:'agent-proof',reviewer:'Copy reader',message:'The title asks what the trial showed. The last paragraph limits the result to twelve volunteers.'}
+  const style={role:4,agentRef:'agent-style',reviewer:'Style editor',message:'The subject and sample are explicit. The last sentence carries the limit.'}
+  const cold={...copy,message:assessment.coldRead}
+  function signed(person,version,verdict='pass',keys=generateKeyPairSync('ed25519')){
+   const signature=sign(null,Buffer.from([version,person.role,verdict,person.message].join('\n')),keys.privateKey)
+   return {...person,seal:{key:keys.publicKey.export({format:'jwk'}).x,signature:signature.toString('base64url'),verdict}}
+  }
+  async function panel(){
+   await go('ledger',ledger)
+   await go('cold',cold)
+   const {digest}=await read('proof='+id)
+   await go('note',signed(reporting,digest))
+   await go('note',signed(style,digest))
+   await go('note',signed(copy,digest))
+  }
   await go('write',{role:4,patch:{deck:'A test of the editorial process, run in isolation.',variants:[tip.patch.title,'The paper under review'],paragraphs:[first,draft]}})
   await go('write',{role:4,patch:{paragraphs:[first,draft.replace(/\.$/,'!')]}})
   await go('write',picture)
@@ -83,19 +101,38 @@ try {
   await go('write',picture)
   await send({id,rev,action:'approve',message:'Missing review.'},400)
   assert.match((await send({id,rev,action:'write',...review},400)).error,/separate reporting and copy reviews/)
-  await go('note',reporting)
-  await go('note',{...copy,reviewer:reporting.reviewer})
-  assert.match((await send({id,rev,action:'write',...review},400)).error,/separate reporting and copy reviews/)
-  await go('note',copy)
+  await go('write',{role:4,patch:{title:'This AI Doubles Productivity for Every Worker'}})
+  await go('write',picture)
+  const failure=await send({action:'ledger',id,rev,...ledger},400)
+  assert.match(failure.error,/Unsupported doubling/)
+  assert.match(failure.error,/universal scope/)
+  assert.equal((await read('audit=1')).entries[0].status,'blocked')
+  await go('write',{role:4,patch:{title:tip.patch.title}})
+  await go('write',picture)
+  await send({action:'ledger',id,rev,...ledger,links:[{...ledger.links[0],covers:['p1']}]},400)
+  await go('ledger',ledger)
+  await go('cold',cold)
+  const v=(await read('proof='+id)).digest
+  await send({action:'note',id,rev,...signed(reporting,'stale')},400)
+  await send({action:'note',id,rev,...signed(reporting,v),message:'A changed finding must fail signature verification.'},400)
+  const firstKey=generateKeyPairSync('ed25519')
+  await go('note',signed(reporting,v,'pass',firstKey))
+  await send({action:'note',id,rev,...signed(style,v,'pass',firstKey)},400)
+  await send({action:'note',id,rev,...signed({...style,agentRef:reporting.agentRef},v)},400)
+  await go('note',signed({...style,message:'The standfirst is vague. Name the sample and explain what the reader will learn.'},v,'revise'))
+  await send({action:'note',id,rev,...signed(copy,v)},400)
+  await go('ledger',ledger)
+  await send({action:'cold',id,rev,...cold},400)
+  await go('write',{role:4,patch:{deck:'Twelve volunteers tested the protocol in isolation.'}})
+  await go('write',picture)
+  await panel()
+  await send({id,rev,action:'write',...review,patch:{...review.patch,checks:[{...review.patch.checks[0],claim:'This text changed after independent review.'}]}},400)
   await send({id,rev,action:'write',...review,role:4},400)
   await go('write',{...review,patch:{...review.patch,assessment:{...assessment,dimensions:{...assessment.dimensions,promise:1}}}})
   await send({id,rev,action:'approve',message:'Weak title.'},400)
   for(const bad of [[],moduleReceipts.slice(1),[...moduleReceipts,moduleReceipts[0]],[moduleReceipts[0]+'a',...moduleReceipts.slice(1)],[(await read('craft=commissioning&id=wrong')).receipt,...moduleReceipts.slice(1)]]){
     assert.match((await send({id,rev,action:'write',...review,moduleReceipts:bad},400)).error,/module receipt/)
   }
-  await go('note',{...copy,agentRef:reporting.agentRef})
-  assert.match((await send({id,rev,action:'write',...review},400)).error,/distinct agent/)
-  await go('note',copy)
   await go('write',review)
   await go('approve',{role:7,message:'Ready to print.'})
   await go('write',{role:2,patch:{tone:'Dark'}})
@@ -104,8 +141,7 @@ try {
   await send({id,rev,action:'publish'},400)
   await send({id,rev,action:'write',...review},400)
   await go('write',{role:6,message:'Still type only.',patch:{image:'',caption:'',alt:''}})
-  await go('note',reporting)
-  await go('note',copy)
+  await panel()
   await go('write',review)
   await go('approve',{role:7,message:'New proof checked.'})
   await send({action:'settings',auto:false,rev:0},200,true)
@@ -118,23 +154,35 @@ try {
   assert.ok(!JSON.stringify(await read('edition=1',false)).includes(assessment.coldRead))
   assert.ok(!JSON.stringify(await read('edition=1',false)).includes(copy.message))
   assert.ok(!JSON.stringify(await read('snapshot='+(await read('issues=1'))[0].id)).includes(assessment.coldRead))
+  const report=await send({action:'audit',requestId:'control-fixtures'})
+  assert.equal(report.entry.status,'passed')
+  assert.match(report.entry.detail,/1 signed stories/)
+  assert.deepEqual(report,await send({action:'audit',requestId:'control-fixtures'}))
+  assert.equal((await read('audit=1')).entries[0].stage,'Edition check')
+  const mock={headline:'The testing desk',scores:[2,2,2,2,2],finding:'This exercise is private.'}
+  const blind={topic:'Private calibration',packet:'A closed exercise assessing comparisons of draft wording and unsupported promotional statements.',guided:mock,control:mock,winner:'tie',reason:'The copy is identical in this control.'}
+  await send({action:'benchmark',trial:blind})
+  assert.equal((await read('audit=1')).entries[0].trial.topic,blind.topic)
   const printed = await read('watch=1',false)
+  for(const publicFile of [printed,await read('edition=1',false)]){
+    for(const text of [mock.finding,blind.topic,ledger.links[0].support,style.message,assessment.countercase])assert.ok(!JSON.stringify(publicFile).includes(text))
+  }
   const file = printed.stories.find(item=>item.id===id)
   assert.equal(file.title,tip.patch.title)
   assert.ok(file.log.some(event=>event.action==='revision' && event.revisionSummary.paragraphs===1))
   assert.ok(!JSON.stringify(printed).includes('Dieser einleitende Satz'))
   assert.ok(!JSON.stringify(printed).includes(draft))
-  assert.deepEqual(file.log.slice(-5).map(event=>event.action),['checked','edited','assessment','approved','published'])
+  assert.deepEqual(file.log.slice(-6).map(event=>event.action),['checked','styled','edited','assessment','approved','published'])
   assert.ok(printed.activity.some(event=>event.storyId===id && event.action==='published'))
   assert.ok(!JSON.stringify(printed).includes(copy.message))
   assert.ok(!JSON.stringify(printed).includes(reporting.reviewer))
   assert.equal(file.reviews[0].modules.length,5)
   assert.equal(file.reviews[0].reviewers,'reported')
-  for(const secret of [copy.agentRef,reporting.agentRef,...moduleReceipts]) assert.ok(!JSON.stringify(printed).includes(secret))
-  const edit=file.log.findLast(e=>e.action==='revision')
+  for(const secret of [copy.agentRef,reporting.agentRef,style.message,ledger.links[0].support,...moduleReceipts]) assert.ok(!JSON.stringify(printed).includes(secret))
+  const edit=file.log.findLast(e=>e.action==='revision' && e.revisionSummary.deck)
   const share={target:edit.at,message:'We narrowed the finding to the sample.',fields:[]}
   const published=await read('id='+id)
-  share.fields=['Paragraph '+(published.history[0].paragraphs.findIndex((t,i)=>t!==published.paragraphs[i])+1)]
+  share.fields=['Standfirst']
   await send({id,rev,action:'disclose',...share},400)
   await send({id,rev,action:'disclose',...share,fields:['Headline']},400,true)
   await go('disclose',share,true)

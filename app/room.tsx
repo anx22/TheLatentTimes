@@ -1,4 +1,5 @@
 "use client"
+import {QualityLog} from "./quality-log"
 import {Disclosure} from "./disclosure"
 import {portableMediaLimit} from "@/lib/media"
 import {useEffect,useState,useRef} from "react"
@@ -102,8 +103,8 @@ export default function Room({data,id,reload,notify}:Args){
  const [frame,jump]=useState(0),[answer,respond]=useState('')
  const decisions=stories.filter(t=>t.decision)
  const activity=recent.filter(t=>t.log.at(-1)?.at&&t.status!=='Archived').slice(0,4)
- useEffect(()=>{freeze(undefined);watch(false);pin('');if(id==='letters')open('Send a tip')},[id])
- useEffect(()=>{stage(follow?s.log.at(-1)?.role||0:s.status==='Published'?0:s.stage);play(false);jump(0);respond('');open(id==='letters'?'Send a tip':'');set('');error('');last.current=s.rev},[s.id])
+ useEffect(()=>{freeze(undefined);watch(false);pin('');if(id==='letters')open('Send a tip');if(id==='audit')open('Quality log')},[id])
+ useEffect(()=>{stage(follow?s.log.at(-1)?.role||0:s.status==='Published'?0:s.stage);play(false);jump(0);respond('');open(id==='letters'?'Send a tip':id==='audit'?'Quality log':'');set('');error('');last.current=s.rev},[s.id])
  useEffect(()=>{if(s.rev!==last.current){last.current=s.rev;if(!busy&&!drawer&&!playing){stage(s.log.at(-1)?.role??s.stage)}}},[s.rev,busy,drawer,playing,s.stage,s.log])
  useEffect(()=>{if(!playing)return;const t=setTimeout(()=>{if(frame>=s.log.length-1)play(false);else{jump(frame+1);stage(s.log[frame+1].role)}},3200);return()=>clearTimeout(t)},[playing,frame,s.log.length])
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==='Escape')open('')};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[])
@@ -133,6 +134,7 @@ export default function Room({data,id,reload,notify}:Args){
  return <div className="room"><div className="board">
  <div className="rbar"><a href="#Front Page" className="paperbrand">The Latent Times</a><span className="separator"/><a href="#Front Page" className="btn"><Newspaper size={16}/>Paper</a>
  <button className="btn auto" disabled={busy} onClick={()=>send({action:'settings',auto:!settings.auto,rev:settings.rev})}>{settings.auto?<Pause size={15}/>:<Play size={15}/>}Auto {settings.auto?'on':'off'}</button>
+ <button className="btn" aria-label="Quality log" title="Quality log" onClick={()=>open('Quality log')}><History size={16}/>Quality log</button>
  <button className="btn" aria-label="Source desk" onClick={()=>open('Source desk')}><Settings2 size={17}/></button><button className="btn hot" onClick={()=>open('Send a tip')}><Plus size={17}/>Add tip</button></div>
  <div className="rtop"><h1>Newsroom<span>.</span></h1><div className="row"><button className={'btn '+(follow?'following':'')} aria-label="Follow the latest event" title="Follow the latest event" aria-pressed={follow} onClick={()=>{freeze(undefined);pin(follow?s.id:'');play(false);watch(!follow);if(!follow)stage(current.log.at(-1)?.role??0)}}><Scan size={16}/><span className="followlabel">{follow?'Following':'Follow live'}</span></button><button className="btn" onClick={()=>{choose('');open('Files')}}><Layers3 size={17}/>Files · {extra} open</button><button className="btn" disabled={busy||!feedset.length} onClick={()=>send({action:'scan',rev:settings.rev})}><Radio size={17} className={busy?'spin':''}/>{busy?'Working…':'Scan feeds'}</button></div></div>
  <div className="tray"><button onClick={()=>{choose('Decision');open('Files')}} className="decisionCount"><b>{decisions.length}</b> Decision needed</button>{(activity.length?activity:stories.filter(t=>t.lang==="en").slice(0,4)).map(t=><a href={"#newsroom/"+t.id} key={t.id} onClick={()=>{watch(false);pin(t.id);freeze(undefined)}}><small>{roles[t.log.at(-1)?.role??t.stage]} · {t.status}</small><span>{t.title}</span></a>)}</div>
@@ -163,6 +165,7 @@ export default function Room({data,id,reload,notify}:Args){
  {drawer&&<><div className="shade" onClick={()=>open('')}/><aside className="drawer" role="dialog" aria-label={drawer}>
  <div className="row"><h2>{drawer}</h2><button className="btn" aria-label="Close" onClick={()=>open('')}><X size={20}/></button></div>
  <fieldset disabled={busy}>
+ {drawer==='Quality log'&&<QualityLog close={()=>{open('');freeze(undefined);pin('');watch(false)}}/>}
  {drawer==='Files'&&<><input placeholder="Find a story …" value={filter} onChange={e=>search(e.target.value)}/><select value={status} onChange={e=>choose(e.target.value)}><option value="Decision">Decision needed ({decisions.length})</option><option value="">All files ({stories.length})</option>{['In progress','Held','Published','Archived'].map(t=><option key={t} value={t}>{t} ({stories.filter(v=>v.status===t).length})</option>)}</select>
  {stories.filter(t=>(!status||t.status===status||status==="Decision"&&t.decision)&&normalized(t.title+' '+t.section+' '+t.sources.map(a=>a.name).join(' ')).includes(normalized(filter))).map(t=><a key={t.id} className={'file '+(s.id===t.id?'fsel':'')} href={'#newsroom/'+t.id} onClick={()=>{watch(false);pin(t.id);freeze(undefined);open('')}}><small>{t.status} · {t.sources.length} sources · {roles[t.stage]}</small>{t.title}</a>)}</>}
  {drawer==='Send a tip'&&<Proposal send={send}/>}

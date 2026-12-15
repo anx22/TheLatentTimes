@@ -77,8 +77,9 @@ function RecordDetails({entry}:{entry:ReviewRecord}) {
       <small>02 / Reviewers</small>
       <h3>Who checked the copy?</h3>
       <div className="proof-line">Source check <span>{entry.reporting?stamp(entry.reporting):"No timed receipt"}</span></div>
+      {entry.style&&<div className="proof-line">Style review <span>{stamp(entry.style)}</span></div>}
       <div className="proof-line">Copy review <span>{entry.copy?stamp(entry.copy):"No timed receipt"}</span></div>
-      <p>{entry.reviewers==="reported"?"The desk reported two distinct agent references. The server checked that they differ. It cannot verify who ran each session.":entry.reviewers==="aliases"?"Two different reviewer names were recorded. There are no separate session references to check.":"Separate review records are incomplete."}</p>
+      <p>{entry.style?"The server checked three distinct signing keys against the same copy and evidence. The desk reports who operated them.":entry.reviewers==="reported"?"The desk reported two distinct agent references. The server checked that they differ. It cannot verify who ran each session.":entry.reviewers==="aliases"?"Two different reviewer names were recorded. There are no separate session references to check.":"Separate review records are incomplete."}</p>
       {entry.version&&<details><summary>Reviewed copy · SHA-256</summary><code>{entry.version}</code></details>}
     </section>
     <section>

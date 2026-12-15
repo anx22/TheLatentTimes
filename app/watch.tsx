@@ -285,6 +285,7 @@ function editionDetail(file: PublicFile, event: PublicEvent) {
     return "Changed in this revision · " + changes.join(", ")
   }
   if(event.action==="disclosure")return "An editor updated the selection of public draft excerpts."
+  if (event.action === "styled") return "The style editor checked the wording, rhythm and image text against the story."
   if (event.action === "checked")
     return "The source checker filed a review of the claims and their supporting evidence."
   if (event.action === "edited")

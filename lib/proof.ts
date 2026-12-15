@@ -9,6 +9,7 @@ export type ReviewRecord = {
   checks: number
   dimensions?: NonNullable<Story["assessment"]>["dimensions"]
   reviewers: "reported" | "aliases" | "incomplete"
+  style?: string
   reporting?: string
   copy?: string
   version?: string
@@ -48,6 +49,7 @@ export function records(story: Story): ReviewRecord[] {
     reviewers:r && c && r.reviewer!==c.reviewer
       ? r.ref && c.ref && r.ref!==c.ref ? "reported" : "aliases"
       : "incomplete",
+    style:story.quality?.signed?.[4]?.at,
     reporting:r?.at || (r && story.log.findLast(e=>e.role===3 && e.body===r.reviewer+" · "+r.outcome)?.at),
     copy:c?.at || (c && story.log.findLast(e=>e.role===5 && e.body===c.reviewer+" · "+c.outcome)?.at),version:story.copyDigest,
   }

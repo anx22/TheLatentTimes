@@ -1,3 +1,5 @@
+import {stamp,contest,evidenceLink} from "./quality"
+import {trial} from "./audit"
 import {records,compare,draftChanges} from "./proof"
 import {publicationLog} from "./newsroom"
 import {z} from 'zod'
@@ -18,7 +20,10 @@ export const changes=z.object({
  assessment,alt:z.string().max(400),
  title:txt.max(120),deck:z.string().max(620),paragraphs:z.array(txt.max(3500)).max(35),section:z.enum(sections as [string,...string[]]),format:z.enum(formats as [string,...string[]]),tone:z.enum(tones as [string,...string[]]),image:z.string().refine(k=>k===''||Object.hasOwn(pictures,k)||/^[a-f0-9-]{36}$/.test(k)),caption:z.string().max(240),variants:z.array(txt.max(120)).max(8),sources:z.array(source).max(32),checks:z.array(evidence).max(30),blockers:z.array(txt.max(500)).max(12),pitch:z.string().max(5000),thread:z.string().max(100),angle:z.string().max(1200),focus:z.number().min(0).max(100),layout:z.enum(["Automatic","Portrait","Full bleed","Type","Diptych","Research","Weekend"]),locks:z.array(z.number().int().min(0).max(34)).max(35),art:z.array(z.string().regex(/^[a-f0-9-]{36}$/)).max(8)
 }).partial()
-export const input=z.object({action:z.enum(['disclose','decision','resolve','split','scan','settings','create','write','hold','resume','approve','publish','archive','observe','note','merge','reopen']),id:txt.max(80).optional(),rev:z.number().int().min(0).default(0),role:z.number().int().min(0).max(7).default(0),message:z.string().trim().max(1800).default(''),reviewer:txt.max(80).optional(),agentRef:txt.min(3).max(160).optional(),moduleReceipts:z.array(txt.max(200)).max(8).optional(),fields:z.array(txt.max(32)).max(37).optional(),patch:changes.default({}),auto:z.boolean().optional(),feeds:z.array(txt.max(60)).optional(),days:z.number().int().min(0).max(30).default(0),target:txt.max(1800).optional(),targetRev:z.number().int().optional(),requestId:txt.max(120).optional()})
+export const input=z.object({
+ seal:stamp.optional(),contest:contest.optional(),links:z.array(evidenceLink).min(1).max(60).optional(),
+ trial:trial.optional(),
+ action:z.enum(['ledger','cold','audit','benchmark','disclose','decision','resolve','split','scan','settings','create','write','hold','resume','approve','publish','archive','observe','note','merge','reopen']),id:txt.max(80).optional(),rev:z.number().int().min(0).default(0),role:z.number().int().min(0).max(7).default(0),message:z.string().trim().max(1800).default(''),reviewer:txt.max(80).optional(),agentRef:txt.min(3).max(160).optional(),moduleReceipts:z.array(txt.max(200)).max(8).optional(),fields:z.array(txt.max(32)).max(37).optional(),patch:changes.default({}),auto:z.boolean().optional(),feeds:z.array(txt.max(60)).optional(),days:z.number().int().min(0).max(30).default(0),target:txt.max(1800).optional(),targetRev:z.number().int().optional(),requestId:txt.max(120).optional()})
 export type Command=z.infer<typeof input>
 export function fail(message:string):never {throw new Error(message)}
 export function start(p:Command['patch'],by:string):Story{

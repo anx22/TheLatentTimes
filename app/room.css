@@ -133,3 +133,19 @@
 .room .work select{max-width:100%}
 .rmeta .tag{font-size:13px}
 @media(max-width:900px){.tray a{min-width:205px}.event{grid-template-columns:1fr}.proof{display:block}.room .proof img{width:100%;aspect-ratio:1.5}.room .room input{min-width:0}}
+.qa{margin-top:8px}
+.qa-summary,.qa-trial{margin:16px 0;padding:16px;background:#0e0f0f}
+.qa h3{margin:6px 0;font:28px/1.1 News;letter-spacing:-.03em}
+.qa p,.qa summary span{display:block;color:#cececa;margin:10px 0;font:14px/1.55 Inter;white-space:pre-line}
+.qa small{display:block;color:#bebeba;font:12px/1.45 var(--mono);text-transform:uppercase;margin-bottom:8px}
+.qa details{border-top:1px solid var(--line);padding:16px 0}
+.qa details summary{list-style:none}
+.qa details summary:before{content:"+";float:right;font-size:20px}
+.qa details[open] summary:before{content:"−"}
+.qa summary strong{font:500 18px/1.25 Inter;letter-spacing:-.03em}
+.qa summary b{color:#c3dca9}
+.qa summary b[data-status=blocked],.qa summary b[data-status=attention]{color:#ff8268}
+.qa-trial .row{font-size:13px;margin:6px 0}
+.qa-trial meter{margin-left:auto;width:32%}
+.room .rbar{flex-wrap:wrap}
+@media(max-width:540px){.rbar .btn[aria-label="Quality log"]{font-size:0;gap:0;min-width:36px}}
