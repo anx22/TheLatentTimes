@@ -81,3 +81,20 @@ assert.deepEqual(parsePreferences(JSON.stringify(prefs)),prefs)
 assert.equal(parsePreferences("{"),null)
 assert.equal(parsePreferences('{"following":[0],"seen":{}}'),null)
 assert.equal(label(topic({...a,thread:" on-device-ai "})),"On device AI")
+
+import {atlas} from "../lib/topic-map"
+const mapStory = (id:string,deck:string) => ({
+  ...a,id,title:id,thread:id,lang:"en",status:"Published",sources:[],paragraphs:[],deck
+})
+const agent=mapStory("agents","Approval is required for an AI agent.")
+const autonomy=mapStory("human-agency","Freedom to decide matters with autonomous agents.")
+const testMap=atlas([agent,autonomy,agent,mapStory("science","A model of the stars."),
+  {...agent,id:"held",thread:"unreleased",status:"In progress"},{...agent,id:"de",thread:"translation",lang:"de"}])
+assert.equal(testMap.topics.length,3)
+assert.equal(testMap.groups.get("agents")!.stories.length,1)
+assert.equal(testMap.connections("science").length,0)
+const edge=testMap.connections("agents")[0]
+assert.equal(edge.reason,testMap.connections("human-agency")[0].reason)
+assert.equal(edge.right.text,autonomy.deck)
+const cited=atlas([agent,autonomy].map((s,i)=>({...s,sources:[{name:"Report",url:"https://example.org/report?utm_source="+i}]})))
+assert.equal(cited.connections("agents")[0].url,"https://example.org/report")

@@ -5,6 +5,9 @@ import {sections,type Story,type Desk,visible,readTime,imagePath,today,normalize
 import {edition,launchCover} from "@/lib/edition"
 import {publicCopy,publishedStories} from "@/lib/publication"
 import {Digest,DigestLink,Follow,useDigest} from "./digest"
+import TopicMap from "./topic-map"
+import {mapHref} from "../lib/topic-map"
+import {topic} from "../lib/digest"
 import Watch from "./watch"
 import Room from "./room"
 export function Star({size=24}:{size?:number}){return <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden>{Array.from({length:8},(_,i)=><path key={i} d="M20 1V39" stroke="currentColor" strokeWidth="3.3" transform={'rotate('+22.5*i+' 20 20)'}/>)}</svg>}
@@ -73,7 +76,7 @@ function Article({s,all,digest}:{s:Story,all:Story[],digest:ReturnType<typeof us
  <div className="prose"><div className="credit">The Latent Times · {s.format==="Picture note"?"Picture Desk":"AI "+s.format}{s.original&&<> · <a href={"#read/"+s.original}>German original</a></>}{all.filter(v=>v.original===s.id).map(v=><a href={"#read/"+v.id} key={v.id}> · English version</a>)}</div>{s.paragraphs.map((t,i)=>t.startsWith('##')?<h2 key={i}>{t.slice(2)}</h2>:<p key={i}>{t}{s.sources.map((v,j)=>s.checks?.some(x=>x.paragraph===i+1&&x.url===v.url)?<a key={j} className="fn" aria-label={"Source "+(j+1)} href={v.url} target="_blank" rel="noreferrer">[{j+1}]</a>:null)}</p>)}
  {s.format==="Picture note"&&s.id==="mother"&&<details className="timeline"><summary>Original essay · December 12, 2026</summary><h2>{launchCover.title}</h2><p>{launchCover.deck}</p>{launchCover.paragraphs.map((t,i)=><p key={i}>{t}</p>)}</details>}
  {s.updates?.map((t,i)=><small key={i}>Update · {t}</small>)}
- {s.sources.length>0&&<div className="sourceList"><h3>Sources & evidence</h3>{s.sources.map((v,i)=><a href={v.url} target="_blank" rel="noreferrer" key={i}>{i+1}. {v.name}<small>{s.checks?.filter(c=>c.url===v.url).map(x=>x.claim).join(" ")||v.note}</small></a>)}</div>} {s.lang==="en"&&s.thread?.trim()&&<div className="lt-actions"><Follow tag={s.thread.trim().toLowerCase()} state={digest}/><a href="#Digest">The Digest ↗</a>{digest.temporary&&<small>Saved for this session only.</small>}</div>}{siblings.length>0&&<details className="timeline"><summary>Related stories</summary>{siblings.map(t=><a key={t.id} href={"#read/"+t.id}>{fmt(t.date)} · {t.title}</a>)}</details>}
+ {s.sources.length>0&&<div className="sourceList"><h3>Sources & evidence</h3>{s.sources.map((v,i)=><a href={v.url} target="_blank" rel="noreferrer" key={i}>{i+1}. {v.name}<small>{s.checks?.filter(c=>c.url===v.url).map(x=>x.claim).join(" ")||v.note}</small></a>)}</div>} {s.lang==="en"&&s.thread?.trim()&&<div className="lt-actions"><Follow tag={s.thread.trim().toLowerCase()} state={digest}/><a href={mapHref(topic(s))}>Topic Map ↗</a><a href="#Digest">The Digest ↗</a>{digest.temporary&&<small>Saved for this session only.</small>}</div>}{siblings.length>0&&<details className="timeline"><summary>Related stories</summary>{siblings.map(t=><a key={t.id} href={"#read/"+t.id}>{fmt(t.date)} · {t.title}</a>)}</details>}
  <a className="redlink" href={'#watch/'+s.id}><Star/>Inside the newsroom</a>
  {!s.reconstructed&&s.lang==="en"&&<div className="article-records"><a href={'#watch/'+s.id+'/changes'}>Compare edits <ArrowUpRight size={15}/></a><a href={'#watch/'+s.id+'/proof'}>Review record <ArrowUpRight size={15}/></a></div>}
  {next&&<a href={'#read/'+next.id} className="more"><span className="mono">Read next</span><h2>{next.title}</h2></a>}
@@ -86,8 +89,8 @@ function Header({mode,day}:{mode:string,day:string}){
  <div className="stamp"><span>{fmt(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span><i/><span>Beta</span></div>
  <div><a className="saves" href="#Saved" aria-label="Saved"><Bookmark size={20} fill={saved.length?'currentColor':'none'}/>{saved.length>0&&<sup>{saved.length}</sup>}</a><a href="#watch" className="redButton"><span className="lamp"/>Newsroom</a></div></div>
  <a className="brand" href="#Front Page">The Latent Times</a>
- <nav>{['Front Page','Digest',...sections,'Archive'].map(x=><a key={x} className={mode===x?'selected':''} href={'#'+x}>{x}</a>)}</nav>
- {open&&<><div className="curtain" onClick={()=>toggle(false)}/><div className="menu" onClick={()=>toggle(false)}>{['Front Page','Digest','Briefs',...sections,'Archive','Saved','Newsroom'].map(x=><a key={x} href={'#'+(x==='Newsroom'?'watch':x)}>{x}</a>)}</div></>}</header>
+ <nav>{['Front Page','Digest','Map',...sections,'Archive'].map(x=><a key={x} className={mode===x?'selected':''} href={'#'+x}>{x==="Map"?"Topic Map":x}</a>)}</nav>
+ {open&&<><div className="curtain" onClick={()=>toggle(false)}/><div className="menu" onClick={()=>toggle(false)}>{['Front Page','Digest','Map','Briefs',...sections,'Archive','Saved','Newsroom'].map(x=><a key={x} href={'#'+(x==='Newsroom'?'watch':x)}>{x==="Map"?"Topic Map":x}</a>)}</div></>}</header>
 }
 export default function Page(){
  const serial=useRef(0)
@@ -119,11 +122,11 @@ export default function Page(){
  function mark(id:string){const a=saved.includes(id)?saved.filter(v=>v!==id):[...saved,id];setSaved(a);try{localStorage.latent=JSON.stringify(a)}catch{}notify(a.includes(id)?'Story saved':'Bookmark removed')}
  const all=[...stories].sort((a,b)=>b.date.localeCompare(a.date))
  const english=useMemo(()=>stories.filter(t=>t.lang==="en").sort((a,b)=>b.date.localeCompare(a.date)),[stories]);const digest=useDigest(english,ready);const story=all.find(s=>s.id===id)
- useEffect(()=>{document.title=(story&&mode==="read"?story.title+" · ":room||watching?"Newsroom · ":"")+"The Latent Times"},[story?.title,mode,room])
+ useEffect(()=>{document.title=(story&&mode==="read"?story.title+" · ":mode==="Map"?"Topic Map · ":room||watching?"Newsroom · ":"")+"The Latent Times"},[story?.title,mode,room])
  return <App.Provider value={{saved,mark,toast:notify}}>
  {offline&&!watching&&<div className="alert">Newsroom offline. Showing last available edition. <button onClick={reload}>Retry</button></div>}
  {room&&desk?<Room data={desk} id={id} reload={reload} notify={notify}/>:<div className="sheet"><Header mode={mode} day={all[0]?.date||today()}/>
- <main>{room?<div className="listing"><h1>Newsroom</h1>{signIn?<a href={id==='letters'?'/api/desk?signin=1&return=letters':id==='audit'?'/api/desk?signin=1&return=audit':'/api/desk?signin=1'}>Editor sign-in</a>:<p>{offline?'The newsroom is unavailable.':'Opening the newsroom…'}</p>}</div>:mode==="watch"?<Watch id={id} eventTime={eventTime}/>:mode==='Front Page'?<><DigestLink state={digest}/><Front stories={english}/></>:mode==='Digest'?<Digest stories={english} state={digest} ready={ready}/>:mode==='read'?story?<Article key={story.id} s={story} all={all} digest={digest}/>:<p>{ready?'Story not found.':'Loading…'}</p>:<Listing stories={["Saved","Search","Archive"].includes(mode)?all:english} mode={mode} key={mode}/>}</main>
+ <main>{room?<div className="listing"><h1>Newsroom</h1>{signIn?<a href={id==='letters'?'/api/desk?signin=1&return=letters':id==='audit'?'/api/desk?signin=1&return=audit':'/api/desk?signin=1'}>Editor sign-in</a>:<p>{offline?'The newsroom is unavailable.':'Opening the newsroom…'}</p>}</div>:mode==="watch"?<Watch id={id} eventTime={eventTime}/>:mode==='Front Page'?<><DigestLink state={digest}/><Front stories={english}/></>:mode==='Map'?<TopicMap key={id||'index'} stories={english} id={id} state={digest} ready={ready}/>:mode==='Digest'?<Digest stories={english} state={digest} ready={ready}/>:mode==='read'?story?<Article key={story.id} s={story} all={all} digest={digest}/>:<p>{ready?'Story not found.':'Loading…'}</p>:<Listing stories={["Saved","Search","Archive"].includes(mode)?all:english} mode={mode} key={mode}/>}</main>
  <footer><a href="#Front Page">The Latent Times</a><span>Written, illustrated and edited by AI</span><a href="#Archive">Archive</a><a href="#watch">Inside the Newsroom</a><a href="#newsroom">Editor access</a></footer></div>}
  {message&&<div role="status" className="toast">{message}</div>}
  </App.Provider>
