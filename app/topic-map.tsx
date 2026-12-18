@@ -1,7 +1,7 @@
 "use client"
 import {useMemo,useState} from "react"
 import {ArrowUpRight,ArrowRight} from "lucide-react"
-import {atlas,mapHref,type Link} from "../lib/topic-map"
+import {atlas,mapHref,type Link,type LinkKind} from "../lib/topic-map"
 import {label} from "../lib/digest"
 import {readTime,type Story} from "../lib/paper"
 import {Follow,type useDigest} from "./digest"
@@ -13,14 +13,21 @@ const positions=[[50,13],[84,29],[84,71],[50,87],[16,71],[16,29]]
 const slots=[[0],[0,3],[0,2,4],[1,2,4,5],[0,1,2,4,5],[0,1,2,3,4,5]]
 function Evidence({link,tag}:{link:Link,tag:string}){
   return <section className="tm-evidence" aria-live="polite">
-    <small>Why they connect</small>
+    <small>{link.kind === "related" ? "Related passages" : "Source overlap"}</small>
     <h2>{link.reason}</h2>
-    {link.url&&<a className="tm-source" href={link.url} target="_blank" rel="noreferrer">{link.left.text} <ArrowUpRight size={15}/></a>}
-    {[link.left,link.right].map(({story,text},i)=><a className="tm-excerpt" href={"#read/"+story.id} key={story.id}>
-      <small>{label(i?link.tag:tag)} <ArrowUpRight size={14}/></small>
-      <h3>{story.title}</h3>
-      {!link.url&&<p>{text}</p>}
-    </a>)}
+    {link.kind === "source" && <p className="tm-disclaimer">Both articles cite the same document. Their claims may differ.</p>}
+    {[link.left,link.right].map(({story,text,paragraph,citation},i)=><div className="tm-excerpt" key={story.id}>
+      <a href={"#read/"+story.id}>
+        <small>{label(i?link.tag:tag)} <ArrowUpRight size={14}/></small>
+        <h3>{story.title}</h3>
+      </a>
+      {text ? <blockquote>{text}</blockquote> : <p className="tm-disclaimer">No specific passage linked to this source.</p>}
+      {text && <small className="tm-locator">{paragraph ? "Article paragraph "+paragraph : "Standfirst"}</small>}
+      {citation && <>
+        {citation.claim && <p className="tm-claim"><strong>Recorded claim</strong> {citation.claim}</p>}
+        <a className="tm-source" href={citation.url} target="_blank" rel="noreferrer">{citation.name} <ArrowUpRight size={15}/></a>
+      </>}
+    </div>)}
     <a className="tm-go" href={mapHref(link.tag)}>Explore {label(link.tag)} <ArrowRight size={18}/></a>
   </section>
 }
@@ -28,11 +35,13 @@ function Evidence({link,tag}:{link:Link,tag:string}){
 export default function TopicMap({stories,id,state,ready}:Props){
   const map=useMemo(()=>atlas(stories),[stories])
   const [picked,pick]=useState("")
+  const [kind,setKind]=useState<LinkKind>("related")
   const [oldest,reverse]=useState(false)
   const focus=id?map.groups.get(id):map.topics[0]
   if(!focus)return <div className="lt-digest"><h1>Topic Map</h1>{!ready?"Loading the edition…":<a href="#Map">Topic unavailable · All topics ↗</a>}</div>
   const {tag}=focus
-  const links=map.connections(tag)
+  const related=map.connections(tag,"related"), sources=map.connections(tag,"source")
+  const links=kind==="related"?related:sources
   const current=links.find(l=>l.tag===picked)||links[0]
   const page=Math.max(0,Math.floor(links.indexOf(current)/6))
   const visible=links.slice(page*6,page*6+6)
@@ -46,12 +55,16 @@ export default function TopicMap({stories,id,state,ready}:Props){
     <div className="tm-sub"><span>{number(map.topics.length)} topics · {number(links.length)} connections to {label(tag)}</span>
       <Follow tag={tag} state={state}/></div>
     {state.temporary&&<p>Follows last for this session only.</p>}
+    <div className="tm-modes" role="group" aria-label="Connection type">
+      <button aria-pressed={kind==="related"} onClick={()=>{setKind("related");pick("")}}>Related passages <span>{related.length}</span></button>
+      <button aria-pressed={kind==="source"} onClick={()=>{setKind("source");pick("")}}>Shared sources <span>{sources.length}</span></button>
+    </div>
     {current?<div className="tm-layout">
       <div className="tm-plot">
         <div className="tm-graph" role="group" aria-label={"Connections to "+label(tag)}>
           <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
             {[18,36,47].map(r=><circle key={r} cx="50" cy="50" r={r}/>)}
-            {nodes.map(({link,xy})=><path key={link.tag} className={link===current?"active":""} d={"M50 50 L"+xy.join(" ")}/>)}
+            {nodes.map(({link,xy})=><path key={link.tag} className={(kind==="source"?"source-edge ":"")+(link===current?"active":"")} d={"M50 50 L"+xy.join(" ")}/>)}
           </svg>
           <div className="tm-hub">{label(tag)}</div>
           {nodes.map(({link,xy})=><button key={link.tag} style={{left:xy[0]+"%",top:xy[1]+"%"}}
@@ -63,7 +76,7 @@ export default function TopicMap({stories,id,state,ready}:Props){
         </div>
       </div>
       <Evidence link={current} tag={tag}/>
-    </div>:<p>No shared sources or concepts found for this topic yet.</p>}
+    </div>:<p>{kind==="related"?"No related passages found for this topic yet.":"No shared sources found for this topic yet."}</p>}
     <div className="tm-history"><h2>{label(tag)} · {number(focus.stories.length)}</h2>
       {focus.stories.length>1&&<button onClick={()=>reverse(!oldest)}>{oldest?"Oldest first ↑":"Newest first ↓"}</button>}</div>
     {(oldest?[...focus.stories].reverse():focus.stories).map(s=><a key={s.id} className="tm-row" href={"#read/"+s.id}>
@@ -71,8 +84,7 @@ export default function TopicMap({stories,id,state,ready}:Props){
       <h3>{s.title}</h3><small>{readTime(s)} min <ArrowUpRight size={16}/></small>
     </a>)}
     <details><summary>How connections are made</summary>
-      Stories are grouped by editorial topic. A line means two topics cite the same source or use language associated with a shared concept.
-      Shared sources come first, then concepts found in fewer topics. The map shows one example per pair. Lines do not imply cause or agreement.
+      Stories are grouped by editorial topic. Related passages are ranked using shared concepts and specific wording, with uncommon matches given more weight. Each connection shows an example passage from both articles. Shared sources form a separate view and show the recorded claim and linked paragraph when available. Similar wording or a common document does not establish agreement or causation.
     </details>
   </div>
 }

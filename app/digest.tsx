@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useState} from "react"
 import {ArrowUpRight,Check,Plus} from "lucide-react"
 import {readTime,type Story} from "../lib/paper"
-import {changes,label,parsePreferences,snapshot,storageKey,topic,type Preferences} from "../lib/digest"
+import {changes,label,parsePreferences,snapshot,storageKey,topic,upgradePreferences,type Preferences} from "../lib/digest"
 import "./digest.css"
 
 export function useDigest(stories:Story[],ready:boolean) {
@@ -18,7 +18,11 @@ export function useDigest(stories:Story[],ready:boolean) {
     if(!ready || prefs) return
     let previous=null
     try { previous=parsePreferences(localStorage.getItem(storageKey)) } catch {}
-    if(previous) setPrefs(previous)
+    if(previous) {
+      const upgraded = upgradePreferences(stories,previous)
+      if(upgraded!==previous) save(upgraded)
+      else setPrefs(previous)
+    }
     else if(stories.length) save({seen:snapshot(stories),following:[]})
   },[ready,prefs,stories])
   useEffect(()=>{

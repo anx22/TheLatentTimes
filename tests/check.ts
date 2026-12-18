@@ -71,7 +71,7 @@ const sameSource={title:'Different proposed cover',url:selected.url+'#same-file'
 assert.throws(()=>transition({...coverProof,assessment:{...strong.assessment,coverCandidates:[selected,sameSource]}},pressCover,'AI desk'),/two distinct, sourced cover candidates/)
 
 
-import {changes,parsePreferences,snapshot,topic,label} from "../lib/digest"
+import {changes,parsePreferences,snapshot,topic,label,upgradePreferences} from "../lib/digest"
 const prefs = {seen:snapshot([a]),following:["work"]}
 assert.deepEqual(changes([a],prefs),[])
 assert.deepEqual(changes([{...a,id:"another"}],prefs),[["another","New"]])
@@ -97,4 +97,50 @@ const edge=testMap.connections("agents")[0]
 assert.equal(edge.reason,testMap.connections("human-agency")[0].reason)
 assert.equal(edge.right.text,autonomy.deck)
 const cited=atlas([agent,autonomy].map((s,i)=>({...s,sources:[{name:"Report",url:"https://example.org/report?utm_source="+i}]})))
-assert.equal(cited.connections("agents")[0].url,"https://example.org/report")
+assert.equal(cited.connections("agents")[0].kind,"related")
+assert.equal(cited.connections("agents","source")[0].url,"https://example.org/report")
+
+// A bibliography overlap must never outrank a content connection.
+const report = "https://example.org/annual-report"
+const focus = {...mapStory("licensing","A licensing fee for a synthetic voice expires after twelve months."),
+  sources:[{name:"Annual report",url:report+"#licenses"}],
+  paragraphs:["The licensing fee for a synthetic voice expires after twelve months."],
+  checks:[{claim:"The fee expires after twelve months.",url:report+"#licenses",paragraph:1}]}
+const unrelated = {...mapStory("electricity","Annual electricity consumption increased in the northern region."),
+  sources:[{name:"Annual report",url:report+"#energy"}],
+  paragraphs:["Electricity consumption increased in the northern region."],
+  checks:[{claim:"Electricity consumption increased.",url:report+"#energy",paragraph:1}]}
+const relevant = {...mapStory("creative-labor","A synthetic voice licensing fee can continue beyond twelve months."),
+  sources:[{name:"Contract",url:"https://another.example/contract"}]}
+const regression = atlas([focus,unrelated,relevant])
+assert.deepEqual(regression.connections("licensing").map(l=>[l.kind,l.tag]),[["related","creative-labor"],["source","electricity"]])
+assert.equal(regression.connections("licensing","related")[0].right.text,relevant.deck)
+const shared = regression.connections("licensing","source")[0]
+assert.equal(shared.left.text,focus.paragraphs[0])
+assert.equal(shared.right.text,unrelated.paragraphs[0])
+assert.equal(shared.right.citation?.url,report+"#energy")
+assert.equal(regression.connections("electricity","source")[0].right.text,focus.paragraphs[0])
+assert.equal(atlas([focus,{...unrelated,checks:[]}]).connections("licensing","source")[0].right.text,null)
+assert.equal(atlas([{...focus,checks:[]},unrelated]).connections("licensing","source")[0].left.text,null)
+
+// Reference-only revisions surface in Digest, including changed claim anchors.
+const seenFocus = {seen:snapshot([focus]),following:["licensing"]}
+assert.deepEqual(changes([{...focus,sources:[{name:"New reference",url:"https://example.org/other"}]}],seenFocus),[[focus.id,"Updated"]])
+assert.deepEqual(changes([{...focus,sources:[{...focus.sources[0],url:report+"#different-section"}]}],seenFocus),[[focus.id,"Updated"]])
+assert.deepEqual(changes([{...focus,checks:[{...focus.checks[0],paragraph:2}]}],seenFocus),[[focus.id,"Updated"]])
+assert.deepEqual(changes([{...focus,checks:[{...focus.checks[0],claim:"Corrected claim"}]}],seenFocus),[[focus.id,"Updated"]])
+const multi = {...focus,sources:[...focus.sources,...relevant.sources]}
+assert.deepEqual(changes([{...multi,sources:[...multi.sources].reverse()}],{seen:snapshot([multi]),following:[]}),[])
+let oldHash = 2166136261
+const oldCopy = JSON.stringify([focus.title,focus.deck,focus.paragraphs,focus.updates,focus.caption])
+for (let i=0;i<oldCopy.length;i++) oldHash=Math.imul(oldHash^oldCopy.charCodeAt(i),16777619)
+const oldPrefs = {seen:{[focus.id]:(oldHash>>>0).toString(36)},following:["licensing"]}
+const migrated = upgradePreferences([focus],oldPrefs)
+assert.deepEqual(migrated,seenFocus)
+assert.deepEqual(changes([focus],migrated),[])
+assert.deepEqual(changes([{...focus,sources:[]}],migrated),[[focus.id,"Updated"]])
+const corrected = {...focus,deck:"New reporting"}
+assert.deepEqual(upgradePreferences([corrected],oldPrefs),oldPrefs)
+assert.deepEqual(changes([corrected],oldPrefs),[[focus.id,"Updated"]])
+assert.equal(upgradePreferences([focus],migrated),migrated)
+console.log("Topic map separates shared sources from related passages; Digest tracks reference-only changes and preserves legacy read state.")
