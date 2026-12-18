@@ -69,3 +69,15 @@ assert.throws(()=>transition(coverProof,pressCover,'AI desk'),/two distinct, sou
 const selected={title:'New renewal terms',url:open.sources[0].url}
 const sameSource={title:'Different proposed cover',url:selected.url+'#same-file'}
 assert.throws(()=>transition({...coverProof,assessment:{...strong.assessment,coverCandidates:[selected,sameSource]}},pressCover,'AI desk'),/two distinct, sourced cover candidates/)
+
+
+import {changes,parsePreferences,snapshot,topic,label} from "../lib/digest"
+const prefs = {seen:snapshot([a]),following:["work"]}
+assert.deepEqual(changes([a],prefs),[])
+assert.deepEqual(changes([{...a,id:"another"}],prefs),[["another","New"]])
+assert.deepEqual(changes([{...a,paragraphs:["Corrected"]}],prefs),[[a.id,"Updated"]])
+assert.deepEqual(changes([{...a,updates:["New evidence"]}],prefs),[[a.id,"Updated"]])
+assert.deepEqual(parsePreferences(JSON.stringify(prefs)),prefs)
+assert.equal(parsePreferences("{"),null)
+assert.equal(parsePreferences('{"following":[0],"seen":{}}'),null)
+assert.equal(label(topic({...a,thread:" on-device-ai "})),"On device AI")
